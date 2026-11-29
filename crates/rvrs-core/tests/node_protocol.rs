@@ -1000,6 +1000,52 @@ fn the_stream_can_move_without_updating_a_node() {
 }
 
 #[test]
+fn a_heartbeat_lists_its_families_and_an_older_node_leaves_them_out() {
+    let document = document();
+    let file = folder().join("openapi.json");
+    let schema = &document["components"]["schemas"]["HeartbeatInput"];
+    // A node from before the field sends none, so it stays optional.
+    let required = schema["required"].as_array().unwrap();
+    assert!(!required.iter().any(|field| field == "families"));
+    let example = read(&folder().join("fixtures/heartbeat.request.json"));
+    assert_eq!(example["families"], serde_json::json!(["IPv4", "IPv6"]));
+    let heartbeat = |families: &str| -> Value {
+        serde_json::from_str(&format!(
+            r#"{{"version":"0.14.2","boot":"k3v9q2ta","features":[],"families":{families}}}"#
+        ))
+        .unwrap()
+    };
+    // The words are open: no route for either family, and a word a reader doesn't know.
+    for families in [r#"[]"#, r#"["IPv4"]"#, r#"["IPv6","IPv8"]"#] {
+        let mut check = Check::new();
+        check.value(schema, &heartbeat(families), "heartbeat", &file, &document);
+        assert!(
+            check.problems.is_empty(),
+            "{families}: {:?}",
+            check.problems
+        );
+    }
+    for families in [
+        r#""IPv4""#,
+        r#"[4,6]"#,
+        r#"["IPv4","IPv6","a","b","c"]"#,
+        r#"["a family with too long a name"]"#,
+    ] {
+        let mut check = Check::new();
+        check.value(schema, &heartbeat(families), "heartbeat", &file, &document);
+        assert!(!check.problems.is_empty(), "{families} passed");
+    }
+    // The page says who gets a schedule that names a family, and that a run asked of a node
+    // is given to it whatever it lists.
+    let page = std::fs::read_to_string(folder().join("README.md")).unwrap();
+    assert!(
+        page.contains("is in a node's copy only while the node's last heartbeat lists that family")
+    );
+    assert!(page.contains("is given to it whatever its families"));
+    assert!(page.contains("was added without a new revision"));
+}
+
+#[test]
 fn a_claim_sent_again_costs_no_attempt() {
     // A lost answer and a restart look the same in `holding`. The key tells them apart, and a
     // node from before it sends none, so it stays optional.

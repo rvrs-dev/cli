@@ -2,7 +2,7 @@
 
 How a node talks to the rvrs API, and how a person's install asks a node for a run. `openapi.json` in this folder names every route and field, and `fixtures/` holds one example of each body. This page says what the routes are for, who moves a run from one state to the next, and what each side does when something gets lost.
 
-Status: version 1, at revision 2. The rvrs API serves it, except enrolling, and `rvrs node` speaks it since rvrs 0.15. Revision 2 added schedules, which `rvrs node` keeps since rvrs 0.17. Anyone may build a controller or a node that speaks it.
+Status: version 1, at revision 2. The rvrs API serves it, except enrolling, and `rvrs node` speaks it since rvrs 0.15. Revision 2 added schedules, which `rvrs node` keeps since rvrs 0.17. The heartbeat's `families` was added without a new revision, since the field is optional and tells a node nothing to do. Anyone may build a controller or a node that speaks it.
 
 ## Who speaks
 
@@ -84,6 +84,7 @@ A heartbeat says what the node is. The API learns from it what to show a person 
 | `system` | `os` and `arch`, as in `linux` and `aarch64` |
 | `boot` | A random word the node makes each time it starts, so the API sees a restart |
 | `features` | The build features the node has: `traceroute`, `ping`, `mtr`, `dns`, `bgp`, `iperf3`, `tcp` (the TCP probe), `mtu` (the path MTU check), `console` |
+| `families` | The address families the node had a route to the internet for when it made the heartbeat: `IPv4` and `IPv6`, the words a run's `family` option takes. Optional |
 | `limits` | What the node allows itself, whatever it is asked: `runsAtOnce`, `runsPerMinute`, `packetsPerRun` (probes, which a DNS or a BGP lookup sends none of), `secondsPerRun` (every tool), `reportBytes` |
 | `outbox` | `waiting` (runs not sent yet), `dropped` (runs given up since this start) and `keeps` (`disk` or `memory`) |
 | `tags`, `location` | What the node declares about itself, both optional. See Tags and location |
@@ -95,6 +96,8 @@ The answer may also name `events`, the address of the event stream. An API can s
 The answer names `schedules` too, the version of the copy of its schedules the node should hold ([Schedules](#schedules)). An API without schedules leaves it out.
 
 A node sends one when it starts, when one of these facts changes, and every `heartbeatSeconds`. Whether a node is online is not the heartbeat's to say. A node is online while it holds its event stream.
+
+A node works `families` out anew for every heartbeat. A family is listed when the system has a route toward a public address of that family and the address a packet would leave from can reach the internet. For IPv4 that is any address but a loopback or a link-local one, since a node behind NAT reaches the internet from a private address. For IPv6 it is any address but a loopback, a link-local or a unique local one (`fc00::/7`). `rvrs node` asks the system for the route and sends no packet. A change of `families` alone sends no heartbeat, so the API learns of it within `heartbeatSeconds`. `[]` says the node had a route for neither family, and a node from before the field leaves it out. [The node's copy](#the-nodes-copy) says what the API does with the list.
 
 ## Tags and location
 
@@ -306,6 +309,8 @@ GET /v1/nodes/me/schedules
 
 The answer is the node's whole copy: every schedule that runs on this node and isn't paused, 50 at most, each with what to run as a claim gives it. `version` changes when the tool, target, options or `everySeconds` of any entry does, and when an entry comes or goes. `startsInMilliseconds` is different in every answer and is no part of it.
 
+A schedule whose options name a `family` is in a node's copy only while the node's last heartbeat lists that family in `families`. A node from before the field leaves `families` out, and its copy holds no schedule that names `IPv6`. A schedule that names no family goes to every node it runs on, as before. When a heartbeat lists other families than the node's last one, the copy changes with it, and the heartbeat's answer names the new `version`. A run asked of a node with `POST /v1/run-requests` is given to it whatever its families.
+
 A node reads its copy:
 
 - after every `hello`, which is every time it connects,
@@ -489,7 +494,7 @@ A node reads its schedules when it connects and when they change, and asks for n
 1. The API's answers carry fields the node doesn't know. The node ignores them. The same goes for an event with a new name.
 2. Someone asks the node for a tool its build lacks, or sets an option it doesn't know. The node claims the run, refuses it and sends a report with the outcome `refused` and an `error` that names the tool or the option. The person sees why within a second or two.
 3. The API has a verdict the node's `protocol` revision lacks. It doesn't send it to this node. If one reaches the node anyway, the node stops that run and says which verdict it didn't know.
-4. The node's heartbeat lacks a field the newer API reads. The API treats the fact as unknown.
+4. The node's heartbeat lacks a field the newer API reads. The API treats the fact as unknown. A node that leaves `families` out gets no schedule that names `IPv6`.
 5. A node newer than the API sends fields the API doesn't know. The API drops them.
 6. A change that none of this covers gets `/v2`, and `/v1` stays until the nodes have updated.
 

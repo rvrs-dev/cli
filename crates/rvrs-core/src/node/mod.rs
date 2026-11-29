@@ -16,12 +16,14 @@
 //! - [`setup::Setup`] says whether someone set the node up. Without a credential nothing calls
 //!   the API.
 //! - [`Heartbeat`] is all a node says about itself.
+//! - [`families::listed`] is the address families a heartbeat lists.
 //! - [`schedules::Schedules`] says when a run a node repeats by itself is due, and when one is
 //!   left out.
 //!
 //! `rvrs node` is built on top of this ([`Guard`]). Nothing here opens a socket.
 
 pub mod address;
+pub mod families;
 pub mod gate;
 pub mod refusal;
 pub mod request;
@@ -166,6 +168,10 @@ pub struct Heartbeat {
     pub boot: String,
     /// The build features the node has.
     pub features: Vec<String>,
+    /// The address families the node had a route to the internet for when it made this
+    /// heartbeat ([`families::listed`]). A node from before the field leaves it out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub families: Option<Vec<String>>,
     pub limits: Limits,
     pub outbox: Outbox,
     /// The tags the node's configuration declares, whole, or none when it declares none to the
@@ -443,6 +449,15 @@ mod tests {
         assert_eq!(heartbeat.protocol, PROTOCOL);
         // Read and written back, it is the fixture: every field of the protocol is one of the
         // struct's, and the struct has no field the protocol lacks.
+        assert_eq!(serde_json::to_value(&heartbeat).unwrap(), written);
+    }
+
+    #[test]
+    fn a_heartbeat_from_before_families_reads_and_writes_without_them() {
+        let mut written = fixture("heartbeat.request.json");
+        written.as_object_mut().unwrap().remove("families");
+        let heartbeat: Heartbeat = serde_json::from_value(written.clone()).unwrap();
+        assert_eq!(heartbeat.families, None);
         assert_eq!(serde_json::to_value(&heartbeat).unwrap(), written);
     }
 

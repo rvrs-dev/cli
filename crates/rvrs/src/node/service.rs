@@ -33,7 +33,9 @@ use rvrs_core::model::{Run, Tool};
 use rvrs_core::node::refusal::{Identity, Refusal};
 use rvrs_core::node::request::{Admitted, Request};
 use rvrs_core::node::schedules::{Age, Copy, Due, LeftOut, Schedules, AGE_WRITTEN_EVERY_SECONDS};
-use rvrs_core::node::{Guard, Heartbeat, Outbox as SaidOutbox, Stopped, System, PROTOCOL};
+use rvrs_core::node::{
+    families, Guard, Heartbeat, Outbox as SaidOutbox, Stopped, System, PROTOCOL,
+};
 use rvrs_core::node_config::NodeDeclaration;
 use rvrs_core::report::Report;
 use rvrs_core::resolve::{self, ResolveError};
@@ -84,12 +86,16 @@ impl Default for Numbers {
 pub type Make = Box<dyn Fn(&Admitted, Option<IpAddr>, &Arc<AtomicBool>) -> Run + Send + Sync>;
 /// Resolves a name in a family.
 pub type Resolve = Box<dyn Fn(&str, FamilyChoice) -> Result<IpAddr, ResolveError> + Send + Sync>;
+/// The address a packet toward a destination would leave from, and none without a route.
+pub type SourceToward = Box<dyn Fn(IpAddr) -> Option<IpAddr> + Send + Sync>;
 
-/// How a run is made and how a name is resolved. The node uses the engines and the system's
-/// resolver. A test stands in for both, so it sends no packet.
+/// How a run is made, how a name is resolved and which address a packet would leave from. The
+/// node uses the engines, the system's resolver and the system's routes. A test stands in for
+/// all three, so it sends no packet and says the same on every machine.
 pub struct Hands {
     pub make: Make,
     pub resolve: Resolve,
+    pub source_toward: SourceToward,
 }
 
 impl Default for Hands {
@@ -97,6 +103,7 @@ impl Default for Hands {
         Hands {
             make: Box::new(runner::make),
             resolve: Box::new(resolve::resolve),
+            source_toward: Box::new(resolve::source_toward),
         }
     }
 }
@@ -421,6 +428,9 @@ impl Node {
             },
             boot: self.boot.clone(),
             features: self.guard.features().to_vec(),
+            // Asked anew for every heartbeat, so a node that gains or loses IPv6 says so in its
+            // next one.
+            families: Some(families::listed(&self.hands.source_toward)),
             limits: self.guard.limits(),
             outbox: SaidOutbox {
                 waiting: self.outbox.waiting(),

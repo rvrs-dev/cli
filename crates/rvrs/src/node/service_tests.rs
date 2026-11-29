@@ -1,10 +1,11 @@
 //! The node's loop against an API that lives inside the test: a listener on this machine that
 //! answers with the protocol's own examples and with whatever a test tells it to. No packet is
-//! sent: the hands that make a run and resolve a name are the test's.
+//! sent: the hands that make a run, resolve a name and say where a packet would leave from are
+//! the test's.
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -338,8 +339,9 @@ fn node_with(fake: &Fake, name: &str, prepare: impl FnOnce(&std::path::Path)) ->
     })
 }
 
-/// Hands that send no packet: a run takes `long` unless it is told to stop before, and a name
-/// resolves to a public address.
+/// Hands that send no packet: a run takes `long` unless it is told to stop before, a name
+/// resolves to a public address, and the machine has a route over IPv4 alone, from a private
+/// address.
 fn lasting(long: Duration) -> Hands {
     Hands {
         make: Box::new(move |admitted, _destination, stop| {
@@ -356,6 +358,10 @@ fn lasting(long: Duration) -> Hands {
             run
         }),
         resolve: Box::new(|_, _| Ok("1.1.1.1".parse().unwrap())),
+        source_toward: Box::new(|toward| match toward {
+            IpAddr::V4(_) => Some("192.168.1.20".parse().unwrap()),
+            IpAddr::V6(_) => None,
+        }),
     }
 }
 
@@ -412,6 +418,7 @@ fn it_says_what_it_is_then_holds_its_stream_and_claims_on_hello() {
     );
     assert_eq!(beat.body["outbox"]["keeps"], "disk");
     assert_eq!(beat.body["tags"], json!({}));
+    assert_eq!(beat.body["families"], json!(["IPv4"]));
     // The heartbeat came before the stream, and the claim after hello, with a key of its own.
     let claim = &fake.calls_to("/v1/nodes/me/claims")[0];
     assert_eq!(claim.body["holding"], json!([]));
@@ -691,6 +698,34 @@ fn a_result_the_api_will_never_take_is_dropped_and_the_next_heartbeat_says_so() 
             .any(|beat| beat.body["outbox"]["dropped"] == 1)
     }));
     assert_eq!(fake.calls_to("/v1/runs").len(), 1);
+    started.stop();
+}
+
+#[test]
+fn every_heartbeat_lists_the_families_the_machine_has_a_route_for_then() {
+    let fake = Fake::start();
+    fake.script().streams.push_back(vec![HELLO.into()]);
+    fake.script()
+        .claims
+        .push_back(claim_with("ping", "192.168.1.1"));
+    fake.script()
+        .results
+        .push_back(refused(422, "VALIDATION_ERROR"));
+    // The machine has no route over IPv6 when the node starts and has one from then on.
+    let asked = AtomicBool::new(false);
+    let mut hands = lasting(Duration::from_secs(6));
+    hands.source_toward = Box::new(move |toward| match toward {
+        IpAddr::V4(_) => Some("192.168.1.20".parse().unwrap()),
+        IpAddr::V6(_) => asked
+            .swap(true, Ordering::Relaxed)
+            .then(|| "2001:db8:4::12".parse().unwrap()),
+    });
+    let started = node_from(&fake, "families", hands, |_| {});
+    // A result the API will never take makes the node send a second heartbeat.
+    assert!(fake.until(|fake| fake.calls_to("/v1/nodes/me/heartbeats").len() >= 2));
+    let beats = fake.calls_to("/v1/nodes/me/heartbeats");
+    assert_eq!(beats[0].body["families"], json!(["IPv4"]));
+    assert_eq!(beats[1].body["families"], json!(["IPv4", "IPv6"]));
     started.stop();
 }
 
