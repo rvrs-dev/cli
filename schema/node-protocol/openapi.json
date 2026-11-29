@@ -1645,6 +1645,15 @@
             },
             "description": "The build features the node has: traceroute, ping, mtr, dns, bgp, iperf3, tcp (the TCP probe), mtu (the path MTU check), console. A reader keeps one it doesn't know."
           },
+          "families": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "description": "The address families the node had a route to the internet for when it made this heartbeat: IPv4 and IPv6, the words a run's family option takes. [] says it had a route for neither. A reader keeps a word it doesn't know. A schedule whose options name a family is in the node's copy only while its last heartbeat lists that family. A node from before this field leaves it out and gets no schedule that names IPv6."
+          },
           "limits": {
             "type": "object",
             "description": "What the node allows itself, whatever it is asked. Each one is optional.",
