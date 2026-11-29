@@ -8,8 +8,10 @@
 #   perl scripts/check-voice.pl --hook       check the text a Claude Code edit just wrote
 #
 # Markdown and text files get every rule. Source files and CLAUDE.md get the rules
-# that never fit code or notes: dashes, emoji and the voice guide's word list. A line that contains
-# "voice: ok" is skipped, for a quote or a deliberate exception.
+# that never fit code or notes: dashes, emoji and the voice guide's word list. Source files also
+# get the rules for sentences beside data, on every line that isn't a comment, since that is
+# where a screen's strings are. A line that contains "voice: ok" is skipped, for a quote or a
+# deliberate exception.
 #
 # Identical copies live in every rvrs repository. Change them together.
 
@@ -29,7 +31,8 @@ my $SKIP  = qr{(?:^|/)(?:node_modules|target|build|dist|\.next|vendor|DerivedDat
 
 my $apos = q([\x{2019}']);
 
-# [pattern, message, scope]. Scope "all" applies to source files too.
+# [pattern, message, scope]. Scope "all" applies to source files too. Scope "copy" applies to
+# prose and to the lines of a source file that aren't comments.
 my @RULES = (
     [qr/\x{2014}/, 'em dash: use a full stop or a middle dot', 'all'],
     [qr/\s\x{2013}\s/, 'spaced en dash: use a full stop or a middle dot', 'all'],
@@ -55,6 +58,12 @@ my @RULES = (
     [qr/\b(?:it${apos}?s|it is) important to note\b|\bwhether you${apos}re\b|\bat your fingertips\b|\bdive into\b|\blet${apos}s dive\b|\bin today${apos}s\b|\bhere${apos}s the thing\b|\boops\b|\buh-oh\b/i,
         '"%s" is a phrase the voice guide rules out', 'all'],
     [qr/\bsomething went wrong\b/i, '"Something went wrong": name the layer and what failed', 'all'],
+    [qr/\b(?:its|their|these|those) (?:figures|numbers|values) (?:describe|show|reflect|represent|tell|mean|cover|stand for|belong to)\b|\bthis (?:page|chart|table|map|section) (?:shows?|describes?|states?|lists?|compares?|covers?|explains?)\b/i,
+        'a sentence about the figures or the page ("%s"): the labels and the numbers say it, so delete the sentence', 'copy'],
+    [qr/(?:^|[.:>(]\s+|['"\x{2018}\x{201C}])(?:One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten) (?:nodes?|runs?|installs?|metros?|targets?|schedules?|networks?|resolvers?) (?:measures?|runs?|reports?|sends?|answers?)\b/,
+        'a count written as a sentence: show the number with its label, as in "1 node"', 'copy'],
+    [qr/\bwill be (?:offered|available|added|supported|shown|published)\b|\b(?:the|this) page will\b|\bstay tuned\b|\bwe${apos}re working on\b/i,
+        'a promise ("%s"): say what exists, or mark it Soon', 'copy'],
 );
 
 # Strips what isn't prose: inline code, URLs, link targets, HTML entities.
@@ -86,6 +95,7 @@ sub check_lines {
     my ($path, $lines, $wanted) = @_;
     my $notes = $path =~ $PROSE;
     my $prose = $notes && $path !~ $LIGHT;
+    my $source = $path =~ $CODE;
     my @found;
     my $fence = 0;
     for my $i (0 .. $#$lines) {
@@ -101,6 +111,7 @@ sub check_lines {
         for my $rule (@RULES) {
             my ($pattern, $message, $scope) = @$rule;
             next if $scope eq 'prose' && !$prose;
+            next if $scope eq 'copy' && !($prose || ($source && $line !~ m{^\s*(?://|/\*|\*|\#|\{/\*)}));
             next if $seen{$message};
             if ($text =~ $pattern) {
                 my $hit = $&;

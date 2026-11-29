@@ -111,6 +111,27 @@ These are the footers that shipped and were removed, kept here as what not to wr
 | "TCP. A port after the host (host:5201) overrides the default. Download runs first, then upload, each for the duration." | Clipped fragments; three facts where one matters. | "A port in the target field, as in host:5201, overrides the default port." |
 | "Compare shows why; often that's a CDN, not a fault." | The "X, not Y" reassurance pattern. | "Compare shows why." |
 
+**Sentences beside data.** This is what "AI slop" means at rvrs: a sentence that sits next to figures and adds nothing a label or a number doesn't. The footer rule holds on every surface, and most of all on a page of charts, tables and tiles: the default is no sentence. A count, a state or a limit is a number with a label ("1 node", "9 of 9 observing"). Before a sentence goes beside data, delete it and look at the screen. If the labels and the numbers still say it, it stays deleted.
+
+- Never write in words what the screen shows as a number. "One node measures from Tokyo." sat under a line that read "1 node within 50 km".
+- Never tell the reader what the figures are, describe, show or mean, or how to read them. "Its figures describe that one connection." A reader who sees one node knows whose figures they are.
+- Never follow a fact with a second sentence that explains the fact. It opens with It, Its, This, That, These or They and adds a reading where a measurement belongs. An inference from evidence is something else and is worded as one: "No reply from the iperf3 server at host:5201. It may be busy."
+- Never caveat how little there is, and never say what is missing: "None of our nodes has it yet", "There is none yet", "only one so far".
+- Never promise: "will be offered", "The page will show". What isn't built gets the label Soon, or nothing.
+- Never introduce a section under its heading, and never describe the page on the page: "This page states the schedules, the arithmetic and the limits."
+- Never explain a category to the people who work in it: "A node here measures from a hosting provider's network."
+
+These shipped on the Observatory and were removed:
+
+| Shipped | Problem | Now |
+| --- | --- | --- |
+| "One node measures from Tokyo. Its figures describe that one connection." | Restates the count from the line above, then tells the reader how to read the figures. | No sentence. The line above reads "1 node within 50 km · 1 observing". |
+| "IPv6 is welcome. None of our nodes has it yet." | An aside about what is missing. | "IPv6 is welcome" |
+| "Each day's runs will be offered as CSV and JSON files." | A promise. | A row under Soon. |
+| "A node here measures from a hosting provider's network, over its transit and peering." | Explains a data center to network engineers. | The label "Data center". |
+| "Every number on these pages comes from one tool, run by one node at one time. This page states the schedules, the arithmetic and the limits." | The second sentence describes the page on the page. | "Every number on these pages is worked out from runs the nodes made on a schedule." |
+| "An observation states what was measured. It names no cause." | A fact, then a sentence that explains it. | No note. |
+
 **AI tells.** These patterns make copy read as generated. rvrs doesn't use them:
 
 - "X, not Y" and "It's not X, it's Y" contrasts used for effect.
@@ -119,6 +140,9 @@ These are the footers that shipped and were removed, kept here as what not to wr
 - Semicolons joining two short clauses to sound considered.
 - Reassurance nobody asked for, and "for example" padding.
 - Restating the label in the sentence below it.
+- A short fact, then a short sentence that says what the fact means ("One node measures from Tokyo. Its figures describe that one connection.").
+- A sentence whose subject is the figures, the numbers, the chart, the table or the page.
+- Asides about what is small or missing ("yet", "so far", "for now", "only one"), and promises ("will be", "is coming").
 - Em dashes, "simply", "just", "seamlessly", "effortlessly", "all the way down".
 
 Read a footer aloud. If it sounds like a product page or a tooltip generator, delete it; if it sounds like an engineer telling a colleague one thing they'd otherwise miss, keep it.
@@ -155,3 +179,4 @@ Before shipping any string:
 10. Would a network engineer find it exact rather than patronizing?
 11. Is every footer a fact the screen can't show, in one whole sentence, or gone?
 12. Is it free of the AI tells listed above?
+13. Does a sentence sit beside a figure, a chart or a table? Delete it and look at the screen. If the labels and the numbers still say it, it stays deleted.
