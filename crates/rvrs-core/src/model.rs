@@ -1586,6 +1586,14 @@ pub fn groups(run: &Run) -> Vec<Group<'_>> {
                 hops: vec![hop],
                 can_adopt: false,
             }),
+            // An exchange is the hops on its peering LAN alone. A silent or private hop after it
+            // waits for the network that follows, as the app and the web group it.
+            (None, Some(last)) if anonymous && last.exchange.is_some() => groups.push(Building {
+                network: None,
+                exchange: None,
+                hops: vec![hop],
+                can_adopt: true,
+            }),
             (None, Some(last)) if anonymous => last.hops.push(hop),
             (None, None) if anonymous => groups.push(Building {
                 network: None,
@@ -2293,6 +2301,25 @@ mod path_detail_tests {
         );
         assert_eq!(groups[1].hops.len(), 1);
         assert_eq!(groups[1].hops[0].ttl, 3);
+        // A silent hop after the exchange goes with the network after it.
+        let mut silent = run.clone();
+        silent.hops.insert(
+            3,
+            Hop {
+                ttl: 4,
+                probes: vec![Slot::Lost],
+                is_destination: false,
+                reported: None,
+            },
+        );
+        silent.hops[4].ttl = 5;
+        let groups = super::groups(&silent);
+        assert_eq!(groups[1].hops.len(), 1);
+        assert_eq!(groups[2].network.unwrap().label(), "AS64501");
+        assert_eq!(
+            groups[2].hops.iter().map(|hop| hop.ttl).collect::<Vec<_>>(),
+            [4, 5]
+        );
         // Read back, the report keeps the exchange.
         let report = Report::of(&run);
         let hop = &report.hops.as_ref().unwrap()[2];
