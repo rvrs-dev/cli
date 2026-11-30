@@ -1840,7 +1840,7 @@
           },
           "probe": {
             "type": "object",
-            "description": "Probes that are not ICMP echo. Traceroute.",
+            "description": "Probes that are not ICMP echo. Traceroute and MTR.",
             "required": [
               "protocol",
               "port"
@@ -1857,6 +1857,22 @@
                 "maximum": 65535
               }
             }
+          },
+          "tos": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "The TOS byte of the probes. Traceroute, ping and MTR."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 45,
+            "description": "The address to send from, one of the node's own. Traceroute, ping and MTR."
+          },
+          "interface": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "The interface to send through, one the node has. Traceroute, ping and MTR."
           },
           "mtu": {
             "type": "boolean",

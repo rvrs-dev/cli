@@ -27,7 +27,8 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 
-use crate::engine::{Ending, Event, Options, ReplyKind};
+use crate::engine::{Ending, Event, MtrOptions, Options, ReplyKind};
+use crate::socket::SendOptions;
 use crate::Family;
 
 /// What the destination did with a SYN to the port.
@@ -94,8 +95,112 @@ pub fn trace(
     events: &Sender<Event>,
     stop: &Arc<AtomicBool>,
 ) {
-    if let Err(message) = execute(destination, port, options.clamped(), events, stop) {
+    let options = options.clamped();
+    let plan = Plan {
+        first_ttl: options.first_ttl,
+        max_ttl: options.max_ttl,
+        wait: options.wait,
+        spacing: options.spacing,
+        rounds: Some(u32::from(options.queries)),
+        interval: None,
+        silent: SILENT_HOPS,
+        mtr: false,
+        send: options.send,
+    };
+    if let Err(message) = execute(destination, port, plan, events, stop) {
         let _ = events.send(Event::Failed(message));
+    }
+}
+
+/// Runs MTR to `destination:port` with TCP SYNs: a round per interval until the count or a stop,
+/// as `mtr -T -P` does. The first connect says what the port does. The window is the
+/// traceroute's: at most six probes on the wire, whatever hop they are for, since a path can get
+/// shorter between rounds and a probe meant for a middle hop then reaches the destination.
+/// Blocks; run it on its own thread.
+pub fn mtr(
+    destination: IpAddr,
+    port: u16,
+    options: MtrOptions,
+    events: &Sender<Event>,
+    stop: &Arc<AtomicBool>,
+) {
+    let max_ttl = options.max_ttl.max(1);
+    let plan = Plan {
+        first_ttl: options.first_ttl.clamp(1, max_ttl),
+        max_ttl,
+        wait: options.wait,
+        spacing: options.spacing,
+        rounds: options.count,
+        interval: Some(options.interval),
+        silent: options.max_unknown.max(1),
+        mtr: true,
+        send: options.send,
+    };
+    if let Err(message) = execute(destination, port, plan, events, stop) {
+        let _ = events.send(Event::Failed(message));
+    }
+}
+
+/// How a TCP run sends its probes: a traceroute's few rounds back to back, or an MTR's, one
+/// round per interval.
+struct Plan {
+    first_ttl: u8,
+    max_ttl: u8,
+    wait: Duration,
+    spacing: Duration,
+    /// Rounds to send. None runs until stopped.
+    rounds: Option<u32>,
+    /// MTR: the time from the start of one round to the start of the next.
+    interval: Option<Duration>,
+    /// Silent hops probed past the farthest router that answered, after the first round or
+    /// when the port is filtered.
+    silent: u8,
+    /// Whether the events are an MTR's.
+    mtr: bool,
+    send: SendOptions,
+}
+
+impl Plan {
+    fn sent(&self, ttl: u8, round: u32) -> Event {
+        if self.mtr {
+            Event::MtrSent { ttl, round }
+        } else {
+            Event::Sent {
+                ttl,
+                round: round as u8,
+            }
+        }
+    }
+
+    fn lost(&self, ttl: u8, round: u32) -> Event {
+        if self.mtr {
+            Event::MtrLost { ttl, round }
+        } else {
+            Event::Lost {
+                ttl,
+                round: round as u8,
+            }
+        }
+    }
+
+    fn reply(&self, ttl: u8, round: u32, from: IpAddr, rtt: Duration, kind: ReplyKind) -> Event {
+        if self.mtr {
+            Event::MtrReply {
+                ttl,
+                round,
+                from,
+                rtt,
+                kind,
+            }
+        } else {
+            Event::Reply {
+                ttl,
+                round: round as u8,
+                from,
+                rtt,
+                kind,
+            }
+        }
     }
 }
 
@@ -118,7 +223,7 @@ type Settled = Option<(Answer, IpAddr, Instant)>;
 struct Probe {
     socket: Socket,
     ttl: u8,
-    round: u8,
+    round: u32,
     sent_at: Instant,
     local_port: u16,
     /// The socket failed and the router's message hasn't been read yet (macOS).
@@ -136,7 +241,7 @@ struct Quoted {
 fn execute(
     destination: IpAddr,
     port: u16,
-    options: Options,
+    options: Plan,
     events: &Sender<Event>,
     stop: &Arc<AtomicBool>,
 ) -> Result<(), String> {
@@ -148,6 +253,7 @@ fn execute(
         destination,
         port,
         options.wait.min(Duration::from_secs(3)),
+        &options.send,
         stop,
     )? {
         Some((Answer::Connected, rtt, mss)) => (PortState::Open, Some(rtt), mss),
@@ -169,10 +275,11 @@ fn execute(
     let mut destination_ttl: Option<u8> = None;
     let mut farthest: u8 = 0;
     let mut slowest = Duration::ZERO;
-    let mut round: u8 = 0;
+    let mut round: u32 = 0;
     let mut ttl = options.first_ttl;
-    let mut sending = true;
+    let mut sending = options.rounds != Some(0);
     let mut next_send = Instant::now();
+    let mut round_started = Instant::now();
 
     loop {
         if stop.load(Ordering::Relaxed) {
@@ -186,20 +293,25 @@ fn execute(
         let limit = match destination_ttl {
             Some(limit) => limit,
             None if !answers || round > 0 => farthest
-                .saturating_add(SILENT_HOPS)
+                .saturating_add(options.silent)
                 .clamp(options.first_ttl, options.max_ttl),
             None => options.max_ttl,
         };
         if sending && ttl > limit {
             round += 1;
             ttl = options.first_ttl;
-            if round >= options.queries {
+            if options.rounds.is_some_and(|rounds| round >= rounds) {
                 sending = false;
+            } else if let Some(interval) = options.interval {
+                // An MTR's next round starts an interval after this one did, or now when this
+                // one took longer.
+                round_started = (round_started + interval).max(now);
+                next_send = round_started;
             }
             continue;
         }
         if sending && now >= next_send && probes.len() < WINDOW {
-            let socket = open_probe(destination, port, Some(ttl))
+            let socket = open_probe(destination, port, Some(ttl), &options.send)
                 .map_err(|error| format!("Couldn't send a probe ({error})."))?;
             let local_port = socket
                 .local_addr()
@@ -214,7 +326,7 @@ fn execute(
                 local_port,
                 failed_at: None,
             });
-            let _ = events.send(Event::Sent { ttl, round });
+            let _ = events.send(options.sent(ttl, round));
             next_send = Instant::now() + options.spacing;
             ttl += 1;
             continue;
@@ -284,10 +396,7 @@ fn execute(
             match outcome {
                 None => {
                     if !past {
-                        let _ = events.send(Event::Lost {
-                            ttl: probe.ttl,
-                            round: probe.round,
-                        });
+                        let _ = events.send(options.lost(probe.ttl, probe.round));
                     }
                 }
                 Some((answer, source, at)) => {
@@ -308,13 +417,7 @@ fn execute(
                     let answered_at = probe.failed_at.unwrap_or(at);
                     let rtt = answered_at.saturating_duration_since(probe.sent_at);
                     slowest = slowest.max(rtt);
-                    let _ = events.send(Event::Reply {
-                        ttl: probe.ttl,
-                        round: probe.round,
-                        from: source,
-                        rtt,
-                        kind,
-                    });
+                    let _ = events.send(options.reply(probe.ttl, probe.round, source, rtt, kind));
                 }
             }
         }
@@ -333,9 +436,10 @@ fn connect_once(
     destination: IpAddr,
     port: u16,
     wait: Duration,
+    send: &SendOptions,
     stop: &Arc<AtomicBool>,
 ) -> Result<Option<(Answer, Duration, Option<u16>)>, String> {
-    let socket = open_probe(destination, port, None)
+    let socket = open_probe(destination, port, None, send)
         .map_err(|error| format!("Couldn't open a TCP socket ({error})."))?;
     let sent_at = Instant::now();
     loop {
@@ -391,7 +495,12 @@ fn max_segment(socket: &Socket) -> Option<u16> {
 
 /// A TCP socket that has begun to connect, with its TTL set first when one is given. Closing
 /// it resets the connection, so the destination holds nothing for us.
-fn open_probe(destination: IpAddr, port: u16, ttl: Option<u8>) -> io::Result<Socket> {
+fn open_probe(
+    destination: IpAddr,
+    port: u16,
+    ttl: Option<u8>,
+    send: &SendOptions,
+) -> io::Result<Socket> {
     let family = Family::of(destination);
     let domain = match family {
         Family::V4 => Domain::IPV4,
@@ -399,6 +508,7 @@ fn open_probe(destination: IpAddr, port: u16, ttl: Option<u8>) -> io::Result<Soc
     };
     let socket = Socket::new(domain, Type::STREAM, Some(Protocol::TCP))?;
     socket.set_nonblocking(true)?;
+    send.apply(&socket, family)?;
     let _ = socket.set_linger(Some(Duration::ZERO));
     if let Some(ttl) = ttl {
         let (level, option) = match family {
@@ -740,5 +850,52 @@ mod tests {
         // A probe stored before a field existed still loads.
         let old: TcpProbe = serde_json::from_str("{\"port\":22}").unwrap();
         assert_eq!(old, TcpProbe::new(22));
+    }
+
+    /// An MTR over TCP to a port that listens on this device: one hop, the destination, every
+    /// round, as MTR events, with the port open.
+    #[test]
+    fn an_mtr_over_tcp_reaches_a_port_that_listens() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || for _ in listener.incoming() {});
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let options = MtrOptions {
+            count: Some(3),
+            interval: Duration::from_millis(50),
+            max_ttl: 4,
+            ..MtrOptions::default()
+        };
+        mtr("127.0.0.1".parse().unwrap(), port, options, &sender, &stop);
+        drop(sender);
+        let events: Vec<Event> = receiver.into_iter().collect();
+        assert!(events.iter().any(|event| matches!(
+            event,
+            Event::Port {
+                state: PortState::Open,
+                ..
+            }
+        )));
+        let replies: Vec<u32> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::MtrReply {
+                    ttl: 1,
+                    round,
+                    kind: ReplyKind::Destination,
+                    ..
+                } => Some(*round),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(replies, [0, 1, 2]);
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Event::Reply { .. })));
+        assert!(matches!(
+            events.last(),
+            Some(Event::Finished(Ending::Reached(1)))
+        ));
     }
 }

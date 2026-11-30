@@ -514,6 +514,12 @@ pub struct Run {
     /// MTR only: what the rounds a long run dropped said about each hop's responders.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub carries: BTreeMap<u8, Detector>,
+    /// The TOS byte the probes carried, when the person set one other than 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tos: Option<u8>,
+    /// The interface the probes were bound to, when the person named one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interface: Option<String>,
 }
 
 /// Shared address space, 100.64.0.0/10 (RFC 6598): what carrier-grade NAT puts between a line
@@ -554,6 +560,8 @@ impl Run {
             report: None,
             exchanges: BTreeMap::new(),
             carries: BTreeMap::new(),
+            tos: None,
+            interface: None,
         }
     }
 
@@ -757,17 +765,24 @@ impl Run {
                 }
             }
         }
-        run.tcp = report.probe.as_ref().map(|probe| crate::tcp::TcpProbe {
-            port: probe.port,
-            state: match probe.state.as_deref() {
-                Some("open") => Some(crate::tcp::PortState::Open),
-                Some("closed") => Some(crate::tcp::PortState::Closed),
-                Some("filtered") => Some(crate::tcp::PortState::Filtered),
-                _ => None,
-            },
-            connect_micros: report.figure("connect").map(micros),
-            mss: report.figure("mss").map(|mss| mss as u16),
-        });
+        run.tos = report.probe.as_ref().and_then(|probe| probe.tos);
+        run.interface = report.origin.interface.clone();
+        // A probe without a port is ICMP echo with a TOS byte of its own.
+        run.tcp = report
+            .probe
+            .as_ref()
+            .filter(|probe| probe.port.is_some())
+            .map(|probe| crate::tcp::TcpProbe {
+                port: probe.port.unwrap_or_default(),
+                state: match probe.state.as_deref() {
+                    Some("open") => Some(crate::tcp::PortState::Open),
+                    Some("closed") => Some(crate::tcp::PortState::Closed),
+                    Some("filtered") => Some(crate::tcp::PortState::Filtered),
+                    _ => None,
+                },
+                connect_micros: report.figure("connect").map(micros),
+                mss: report.figure("mss").map(|mss| mss as u16),
+            });
         run.mtu = report.mtu.as_ref().map(|mtu| crate::mtu::PathMtu {
             finding: match mtu.finding.as_str() {
                 "full" => crate::mtu::MtuFinding::Full,
@@ -1158,6 +1173,14 @@ impl Run {
         ];
         if let Some(mean) = stats.mean {
             parts.push(format!("{} avg", format::ms(mean)));
+        }
+        // An MTR to a TCP port says what the port did, as the traceroute does.
+        if let Some((port, state)) = self
+            .tcp
+            .as_ref()
+            .and_then(|tcp| Some((tcp.port, tcp.state?)))
+        {
+            parts.push(format!("port {port} {}", state.word()));
         }
         parts.join(" \u{00B7} ")
     }

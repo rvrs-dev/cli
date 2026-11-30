@@ -187,8 +187,19 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
                 '4' => family = FamilyChoice::V4,
                 '6' => family = FamilyChoice::V6,
                 'f' => return Err("-f floods the target, which rvrs doesn't do.".to_string()),
-                'I' => return Err("-I isn't supported yet. rvrs sends from the address and interface the system routes through.".to_string()),
-                other => return Err(format!("-{other} isn't supported yet. Supported flags: rvrs ping --help")),
+                // As ping takes it: an address to send from, or an interface.
+                'I' => match value.parse::<std::net::IpAddr>() {
+                    Ok(address) => options.send.source = Some(address),
+                    Err(_) => {
+                        options.send.interface = Some(crate::args::interface_name(&shown, &value)?)
+                    }
+                },
+                'Q' => options.send.tos = Some(crate::args::tos_byte(&shown, &value)?),
+                other => {
+                    return Err(format!(
+                        "-{other} isn't supported yet. Supported flags: rvrs ping --help"
+                    ))
+                }
             }
         }
     }
@@ -202,6 +213,7 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
             positional[1]
         ));
     }
+    let family = crate::args::family_for(family, options.send.source)?;
     Ok(Parsed::Run(Box::new(PingArgs {
         target: normalize_target(target),
         options,
@@ -235,6 +247,9 @@ pub fn run(args: PingArgs, multicall: bool) -> ExitCode {
         networks: !args.no_lookups && look != Look::Classic,
     };
 
+    if let Err(message) = args.options.send.check() {
+        return crate::usage(&message);
+    }
     term::catch_interrupts();
     let started = Instant::now();
     let mut session = Session::start_ping(&args.target, args.family, args.options.clone(), lookups);
@@ -749,6 +764,19 @@ pub(crate) mod tests {
             Parsed::Run(args) => Ok(*args),
             other => Err(format!("{other:?}")),
         }
+    }
+
+    #[test]
+    fn dash_capital_i_takes_an_interface_or_an_address_and_dash_capital_q_a_tos() {
+        let by_name = parse_line("-I eth1 -Q 184 1.1.1.1").unwrap();
+        assert_eq!(by_name.options.send.interface.as_deref(), Some("eth1"));
+        assert_eq!(by_name.options.send.tos, Some(184));
+        let by_address = parse_line("-I 192.0.2.10 1.1.1.1").unwrap();
+        assert_eq!(
+            by_address.options.send.source,
+            Some("192.0.2.10".parse().unwrap())
+        );
+        assert_eq!(by_address.family, FamilyChoice::V4);
     }
 
     pub fn sample(times: &[Option<f64>]) -> Run {

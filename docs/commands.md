@@ -67,7 +67,7 @@ Flags on every run: `--json` prints the report, `--classic` prints the original 
 | `hops` | Traceroute and MTR: each hop's address, name, network, loss and average. `exchange` names the internet exchange a hop answered from, `responders` lists every address that answered when more than one did, and an MTR's `changes` are the hop's responder changes, each with its `round` |
 | `records` | DNS: the reference answer |
 | `mtu` | `traceroute --mtu`: `bytes`, `finding` (`full`, `limited`, `silent` or `unknown`), `limitedBy` and `tried` |
-| `probe` | A TCP traceroute: `protocol`, `port` and `state` (`open`, `closed` or `filtered`) |
+| `probe` | A TCP traceroute or MTR: `protocol`, `port` and `state` (`open`, `closed` or `filtered`). A TOS byte other than 0 is `tos`, also for ICMP echo |
 | `sources` | DNS: what each source answered (`addresses`), how long it took and whether it matches the reference (`match`, `differs`, `error`) |
 | `interpretation` | What it likely means. Inferences only, each worded as one |
 | `summary`, `sentence` | The run in one line of facts, and as one plain sentence |

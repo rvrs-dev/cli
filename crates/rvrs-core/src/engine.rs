@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use crate::packet::{self, Parsed};
 use crate::socket::IcmpSocket;
+pub use crate::socket::SendOptions;
 use crate::Family;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -32,6 +33,8 @@ pub struct Options {
     pub spacing: Duration,
     /// Echo payload in bytes.
     pub payload: usize,
+    /// The TOS byte, source address and interface the probes leave with.
+    pub send: SendOptions,
 }
 
 impl Default for Options {
@@ -43,6 +46,7 @@ impl Default for Options {
             wait: Duration::from_secs(5),
             spacing: Duration::from_millis(5),
             payload: 32,
+            send: SendOptions::default(),
         }
     }
 }
@@ -160,6 +164,8 @@ pub struct MtrOptions {
     pub payload: usize,
     /// How many silent hops in a row are probed past the farthest one that answered (`-U`).
     pub max_unknown: u8,
+    /// The TOS byte, source address and interface the probes leave with.
+    pub send: SendOptions,
 }
 
 impl Default for MtrOptions {
@@ -173,6 +179,7 @@ impl Default for MtrOptions {
             spacing: Duration::from_millis(5),
             payload: 36,
             max_unknown: 5,
+            send: SendOptions::default(),
         }
     }
 }
@@ -197,7 +204,8 @@ fn execute_mtr(
     stop: &Arc<AtomicBool>,
 ) -> Result<(), String> {
     let family = Family::of(destination);
-    let socket = IcmpSocket::open(family).map_err(|error| socket_error(&error))?;
+    let socket =
+        IcmpSocket::open_with(family, &options.send).map_err(|error| socket_error(&error))?;
     let identifier = random_identifier();
     let payload = vec![0x72u8; options.payload.min(1400)];
     let max_ttl = options.max_ttl.max(1);
@@ -352,6 +360,8 @@ pub struct PingOptions {
     pub ttl: u8,
     /// Stop after this long, whatever was sent (`-w`).
     pub deadline: Option<Duration>,
+    /// The TOS byte, source address and interface the packets leave with.
+    pub send: SendOptions,
 }
 
 impl Default for PingOptions {
@@ -363,6 +373,7 @@ impl Default for PingOptions {
             payload: 56,
             ttl: 64,
             deadline: None,
+            send: SendOptions::default(),
         }
     }
 }
@@ -387,7 +398,8 @@ fn execute_ping(
     stop: &Arc<AtomicBool>,
 ) -> Result<(), String> {
     let family = Family::of(destination);
-    let socket = IcmpSocket::open(family).map_err(|error| socket_error(&error))?;
+    let socket =
+        IcmpSocket::open_with(family, &options.send).map_err(|error| socket_error(&error))?;
     let identifier = random_identifier();
     let payload = vec![0x72u8; options.payload.min(65_000)];
     let started = Instant::now();
@@ -528,7 +540,8 @@ fn execute(
     stop: &Arc<AtomicBool>,
 ) -> Result<(), String> {
     let family = Family::of(destination);
-    let socket = IcmpSocket::open(family).map_err(|error| socket_error(&error))?;
+    let socket =
+        IcmpSocket::open_with(family, &options.send).map_err(|error| socket_error(&error))?;
     let identifier = random_identifier();
     let payload = vec![0x72u8; options.payload];
 

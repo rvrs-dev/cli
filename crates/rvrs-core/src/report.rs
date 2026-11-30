@@ -205,8 +205,8 @@ pub struct ReportProbe {
     /// tcp.
     #[serde(default)]
     pub protocol: String,
-    #[serde(default)]
-    pub port: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
     /// open (a SYN-ACK came back), closed (a reset came back) or filtered (nothing did).
     pub state: Option<String>,
     /// The TOS byte the probes carried, when it wasn't 0.
@@ -286,7 +286,7 @@ impl ReportOrigin {
             install: run.from.clone(),
             source_address: run.source.map(|address| address.to_string()),
             public_address: run.public_source.map(|address| address.to_string()),
-            interface: None,
+            interface: run.interface.clone(),
             tags: None,
             location: None,
             metadata_revision: None,
@@ -466,10 +466,19 @@ impl Report {
             }
             ReportProbe {
                 protocol: "tcp".into(),
-                port: tcp.port,
+                port: Some(tcp.port),
                 state: tcp.state.map(|state| state.word().to_string()),
-                tos: None,
+                tos: run.tos,
             }
+        });
+        // ICMP echo with a TOS byte of its own is still worth naming.
+        let probe = probe.or_else(|| {
+            run.tos.map(|tos| ReportProbe {
+                protocol: "icmp".into(),
+                port: None,
+                state: None,
+                tos: Some(tos),
+            })
         });
         if run.tool == Tool::Mtr {
             if let Some(note) = run.rate_limit_note() {
@@ -817,7 +826,13 @@ impl Report {
             hops: None,
             records: None,
             sources: None,
-            probe: None,
+            // A ping with a TOS byte of its own says so.
+            probe: run.tos.map(|tos| ReportProbe {
+                protocol: "icmp".into(),
+                port: None,
+                state: None,
+                tos: Some(tos),
+            }),
             mtu: None,
             samples: Some(samples_of(run.packets(), RUN_SAMPLES)),
             interpretation,
@@ -1679,7 +1694,7 @@ mod tests {
             "Reached 192.0.2.10 on TCP port 443 in 3 hops, 12.0 ms round trip. The port is open."
         );
         let probe = report.probe.as_ref().unwrap();
-        assert_eq!((probe.protocol.as_str(), probe.port), ("tcp", 443));
+        assert_eq!((probe.protocol.as_str(), probe.port), ("tcp", Some(443)));
         assert_eq!(probe.state.as_deref(), Some("open"));
         let figure = |name: &str| {
             report

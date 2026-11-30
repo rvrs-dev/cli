@@ -194,7 +194,10 @@ Before it starts a run, the node checks it against what it is and what it allows
 | `waitMilliseconds` | traceroute, ping, mtr | `-w`, `-W`, `-Z` | The wait for a reply |
 | `maxHops` | traceroute, mtr | `-m` | The last hop to probe |
 | `firstHop` | traceroute, mtr | `-f` | The first hop to probe |
-| `probe` | traceroute | `-T -p` | `{ "protocol": "tcp", "port": 443 }` probes with TCP |
+| `probe` | traceroute, mtr | `-T -p`, `-T -P` | `{ "protocol": "tcp", "port": 443 }` probes with TCP |
+| `tos` | traceroute, ping, mtr | `-t`, `-Q` | The TOS byte of the probes, 0 to 255 |
+| `source` | traceroute, ping, mtr | `-s`, `-I`, `-a` | The address to send from, one of the node's own |
+| `interface` | traceroute, ping, mtr | `-i`, `-I` | The interface to send through, one the node has |
 | `mtu` | traceroute | `--mtu` | `true` finds the path MTU once the trace is done |
 | `lookups` | traceroute, ping, mtr | `-n` | `false` leaves out reverse DNS and network lookups |
 | `type` | dns | The type | The record type, `A` when left out |

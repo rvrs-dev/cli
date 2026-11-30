@@ -76,6 +76,9 @@ pub fn run(args: TraceArgs, multicall: bool) -> ExitCode {
         packet_len: args.packet_len,
     };
 
+    if let Err(message) = args.options.send.check() {
+        return crate::fail(&message);
+    }
     term::catch_interrupts();
     let started = Instant::now();
     let mut session = match args.tcp.filter(|_| cfg!(feature = "tcp")) {
@@ -168,7 +171,12 @@ pub fn run(args: TraceArgs, multicall: bool) -> ExitCode {
     if cfg!(feature = "mtu") && args.mtu && term::interrupts() == 0 {
         if let Some(destination) = session.run.destination {
             let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-            match rvrs_core::mtu::discover(destination, Duration::from_secs(1), &stop) {
+            match rvrs_core::mtu::discover(
+                destination,
+                Duration::from_secs(1),
+                &session.send().clone(),
+                &stop,
+            ) {
                 Ok(found) => session.run.mtu = Some(found),
                 Err(message) => eprintln!("{}", style_error(style, &message)),
             }

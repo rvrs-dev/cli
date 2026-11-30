@@ -60,6 +60,12 @@ pub fn title(view: &View) -> String {
     if let Some(tcp) = &run.tcp {
         facts.push(format!("TCP port {}", tcp.port));
     }
+    if let Some(tos) = run.tos {
+        facts.push(format!("TOS {tos}"));
+    }
+    if let Some(interface) = &run.interface {
+        facts.push(interface.clone());
+    }
     // A run another install made says where it came from.
     facts.push(
         run.from

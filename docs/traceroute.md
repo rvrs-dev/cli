@@ -17,12 +17,15 @@ rvrs follows the Linux traceroute.
 | `-I`, `--icmp` | ICMP echo probes | on |
 | `-T`, `--tcp` | TCP probes to a port | |
 | `-p`, `--port <n>` | The port for `-T` | 80 |
+| `-t`, `--tos <tos>` | The TOS byte of the probes, decimal or `0x` hex. DSCP 46 (EF) is 184 | 0 |
+| `-s`, `--source <address>` | Send from this address of this device | the system's route |
+| `-i`, `--interface <name>` | Send through this interface | the system's route |
 | `--mtu` | Find the path MTU once the trace is done | |
 | `<packet length>` | Total packet size, after the target | 60 |
 
 Where it differs from Linux traceroute:
 
-- Probes are ICMP echo, or TCP with `-T`. Linux defaults to UDP. `-U`, `-s` and `-i` exit with an error that says so.
+- Probes are ICMP echo, or TCP with `-T`. Linux defaults to UDP. `-U` exits with an error that says so.
 - All probes go out in parallel, so `-N` is accepted and does nothing.
 - Once the destination answers, a probe still out waits ten times the slowest reply, at least 0.5 s and at most `-w`.
 - A router that rate-limits ICMP replies may answer only the first probe of its hop. `-z 0.2` spaces the probes out.

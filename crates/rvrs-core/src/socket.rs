@@ -34,8 +34,111 @@ pub struct IcmpSocket {
     raw: bool,
 }
 
+/// How the probes leave this device, when the person said so: the TOS byte, the source address
+/// and the interface. The originals' flags are `-Q`, `-a` and `-I` (mtr and ping) and `-t`, `-s`
+/// and `-i` (traceroute). None of them needs a privilege.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SendOptions {
+    pub tos: Option<u8>,
+    pub source: Option<IpAddr>,
+    pub interface: Option<String>,
+}
+
+impl SendOptions {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Whether this device has the interface and the address, before a run starts, so a typo is
+    /// one plain sentence and never a socket's error.
+    pub fn check(&self) -> Result<(), String> {
+        if let Some(name) = &self.interface {
+            if interface_index(name).is_none() {
+                return Err(format!("This device has no interface named {name}."));
+            }
+        }
+        if let Some(source) = self.source {
+            let domain = match source {
+                IpAddr::V4(_) => Domain::IPV4,
+                IpAddr::V6(_) => Domain::IPV6,
+            };
+            let ours = Socket::new(domain, Type::DGRAM, None)
+                .and_then(|socket| socket.bind(&SockAddr::from(SocketAddr::new(source, 0))))
+                .is_ok();
+            if !ours {
+                return Err(format!("{source} isn't an address of this device."));
+            }
+        }
+        Ok(())
+    }
+
+    /// Sets the options on a socket before it sends or connects.
+    pub fn apply(&self, socket: &Socket, family: Family) -> io::Result<()> {
+        if let Some(tos) = self.tos {
+            let (level, option) = match family {
+                Family::V4 => (libc::IPPROTO_IP, libc::IP_TOS),
+                Family::V6 => (libc::IPPROTO_IPV6, libc::IPV6_TCLASS),
+            };
+            set_int(socket, level, option, i32::from(tos))?;
+        }
+        if let Some(name) = &self.interface {
+            bind_interface(socket, family, name)?;
+        }
+        if let Some(source) = self.source {
+            socket.bind(&SockAddr::from(SocketAddr::new(source, 0)))?;
+        }
+        Ok(())
+    }
+}
+
+/// The system's index of an interface, or None when there is no interface by that name.
+pub fn interface_index(name: &str) -> Option<u32> {
+    let name = std::ffi::CString::new(name).ok()?;
+    // SAFETY: a NUL-terminated name that lives for the call.
+    let index = unsafe { libc::if_nametoindex(name.as_ptr()) };
+    (index != 0).then_some(index)
+}
+
+/// Linux binds a socket to an interface by name, which needs no privilege since Linux 5.7.
+#[cfg(target_os = "linux")]
+fn bind_interface(socket: &Socket, _family: Family, name: &str) -> io::Result<()> {
+    let bytes = name.as_bytes();
+    // SAFETY: the name's bytes live for the call, and the length passed is theirs.
+    let status = unsafe {
+        libc::setsockopt(
+            socket.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_BINDTODEVICE,
+            bytes.as_ptr().cast(),
+            bytes.len() as libc::socklen_t,
+        )
+    };
+    if status == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
+    }
+}
+
+/// macOS binds a socket to an interface by its index.
+#[cfg(not(target_os = "linux"))]
+fn bind_interface(socket: &Socket, family: Family, name: &str) -> io::Result<()> {
+    let index = interface_index(name)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such interface"))?;
+    let (level, option) = match family {
+        Family::V4 => (libc::IPPROTO_IP, libc::IP_BOUND_IF),
+        Family::V6 => (libc::IPPROTO_IPV6, libc::IPV6_BOUND_IF),
+    };
+    set_int(socket, level, option, index as i32)
+}
+
 impl IcmpSocket {
     pub fn open(family: Family) -> io::Result<Self> {
+        Self::open_with(family, &SendOptions::default())
+    }
+
+    /// An ICMP socket whose probes leave as `send` says.
+    pub fn open_with(family: Family, send: &SendOptions) -> io::Result<Self> {
         let (domain, protocol) = match family {
             Family::V4 => (Domain::IPV4, Protocol::ICMPV4),
             Family::V6 => (Domain::IPV6, Protocol::ICMPV6),
@@ -67,6 +170,7 @@ impl IcmpSocket {
             Family::V6 => (libc::IPPROTO_IPV6, libc::IPV6_RECVHOPLIMIT),
         };
         let _ = set_int(&socket, level, option, 1);
+        send.apply(&socket, family)?;
         Ok(Self {
             socket,
             family,
@@ -356,5 +460,44 @@ fn unmap(address: IpAddr) -> IpAddr {
     match address {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
         v4 => v4,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_interface_or_a_foreign_address_is_one_sentence() {
+        let missing = SendOptions {
+            interface: Some("rvrs-none9".into()),
+            ..SendOptions::default()
+        };
+        assert_eq!(
+            missing.check().unwrap_err(),
+            "This device has no interface named rvrs-none9."
+        );
+        let foreign = SendOptions {
+            source: Some("192.0.2.77".parse().unwrap()),
+            ..SendOptions::default()
+        };
+        assert_eq!(
+            foreign.check().unwrap_err(),
+            "192.0.2.77 isn't an address of this device."
+        );
+        let loopback = if cfg!(target_os = "linux") {
+            "lo"
+        } else {
+            "lo0"
+        };
+        let here = SendOptions {
+            tos: Some(184),
+            source: Some("127.0.0.1".parse().unwrap()),
+            interface: Some(loopback.into()),
+        };
+        assert_eq!(here.check(), Ok(()));
+        // The options take on a socket without a privilege.
+        let socket = Socket::new(Domain::IPV4, Type::DGRAM, None).unwrap();
+        here.apply(&socket, Family::V4).unwrap();
     }
 }

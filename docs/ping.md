@@ -30,6 +30,8 @@ Stable. No loss over 16 packets. p95 26.2 ms, jitter 2.0 ms.
 | `-t <ttl>` | TTL of the packets sent | 64 |
 | `-n` | Addresses only, no reverse DNS | |
 | `-q` | Only the first line and the statistics | |
+| `-Q <tos>` | The TOS byte of the packets, decimal or `0x` hex. DSCP 46 (EF) is 184 | 0 |
+| `-I <interface or address>` | Send through this interface, or from this address | the system's route |
 | `-4`, `-6` | Resolve the target to IPv4 or IPv6 | the system's order |
 
 In a pipe each line is ping's own (`64 bytes from one.one.one.one (1.1.1.1): icmp_seq=1 ttl=58 time=11.8 ms`), followed by the statistics with `rtt min/avg/max/mdev`.
@@ -38,7 +40,7 @@ Where it differs from Linux ping:
 
 - A packet counts as lost after `-W` seconds, 2 by default. Linux ping waits up to 10 seconds.
 - The verdict (Stable, Jittery, Occasional loss, Packet loss) appears after 10 packets and uses the app's thresholds. The report keeps it under `interpretation`.
-- `-f`, `-I` and the rarer flags exit with an error.
+- `-f` and the rarer flags exit with an error.
 - macOS ping spells some flags differently: there `-t` is a timeout and `-m` the TTL.
 
 Exit codes are ping's: 0 when the target answered, 1 when it didn't, 2 when the run couldn't be made. `rvrs ping -c 1 -W 1 host && echo up` works.

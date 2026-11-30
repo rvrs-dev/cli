@@ -42,9 +42,11 @@ These flags travel to a node. Any other flag of the tool is refused with `--node
 
 | Tool | Flags |
 | --- | --- |
-| traceroute | `-4`, `-6`, `-q`, `-w`, `-m`, `-f`, `-T`, `-p`, `--mtu`, `-n`, `--no-lookups` |
-| ping | `-4`, `-6`, `-c`, `-i`, `-W`, `-n`, `--no-lookups` |
-| mtr | `-4`, `-6`, `-c`, `-i`, `-Z`, `-m`, `-f`, `-n`, `--no-lookups` |
+| traceroute | `-4`, `-6`, `-q`, `-w`, `-m`, `-f`, `-T`, `-p`, `-t`, `-s`, `-i`, `--mtu`, `-n`, `--no-lookups` |
+| ping | `-4`, `-6`, `-c`, `-i`, `-W`, `-Q`, `-I`, `-n`, `--no-lookups` |
+| mtr | `-4`, `-6`, `-c`, `-i`, `-Z`, `-m`, `-f`, `-T`, `-P`, `-Q`, `-a`, `-I`, `-n`, `--no-lookups` |
+
+A source address or an interface is the node's own: a node refuses one it doesn't have. On a router with two lines, `-I` picks the line. The node's checks of the target and its limits hold whichever interface a run leaves from, and each SYN of a TCP run counts toward its packets, the first connect included.
 | dig | the record type, `--resolver` |
 | bgp | none |
 
