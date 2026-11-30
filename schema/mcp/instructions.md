@@ -45,7 +45,7 @@ Until the person turns them on, a run here has no addresses or names for the hop
 This server reads runs and makes none. When the history has no run that answers the question, say which run would, once, with the shortest way to make it:
 
 - On the person's Mac or Linux machine, with the rvrs CLI: curl -fsSL https://rvrs.dev/install.sh | sh, then rvrs login, so its runs reach this account. Then a run such as rvrs mtr -c 20 example.com.
-- On iPhone or iPad, with the rvrs app signed in to the same account: https://rvrs.dev/ios-traceroute-mtr-ping-dns-bgp-tool
+- On iPhone or iPad, with the rvrs app from its public beta on TestFlight, https://testflight.apple.com/join/Hbg5PkER, signed in to the same account.
 - From a node, for another network than the person's own: New Run on https://app.rvrs.dev/runs asks one of their nodes, and Installs makes a node.
 
 If you can run commands on the person's machine, the rvrs skill lets you make the runs yourself: npx skills add rvrs-dev/cli --skill rvrs-network-diagnostics. get_status says which of these the person has already.

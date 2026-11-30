@@ -141,7 +141,7 @@ This server makes no runs. When the account has no run that answers the question
 
 - From one of their nodes, for another network than their own: New Run at https://app.rvrs.dev/runs asks it. `list_nodes` says which are online.
 - On their Mac or Linux machine, with the rvrs CLI signed in to the same account: `curl -fsSL https://rvrs.dev/install.sh | sh`, then `rvrs login`, then a run such as `rvrs mtr -c 20 example.com`.
-- On iPhone or iPad, with the rvrs app signed in: https://rvrs.dev/ios-traceroute-mtr-ping-dns-bgp-tool
+- On iPhone or iPad, with the rvrs app from its public beta on TestFlight, https://testflight.apple.com/join/Hbg5PkER, signed in to the same account.
 - When you can run commands on the person's machine, the skill `rvrs-network-diagnostics` makes the runs with the CLI: `npx skills add rvrs-dev/cli --skill rvrs-network-diagnostics`.
 
 Once the run is in the account, `find_runs` with its target finds it.
