@@ -155,6 +155,13 @@ Built 2026-11-30, the third release of D7.
 - `rvrs mtr -T [-P <port>]`: `tcp::mtr` runs the TCP prober's loop with an MTR's rounds (`Plan` in `tcp.rs`, one loop for both), the same window of six probes whatever hop they are for, a round per interval or later while silent hops hold the window. The summary ends with the port's state. `Session::start_tcp_mtr` starts it.
 - They travel to a node (`tos`, `source`, `interface`, and `probe` for MTR in the protocol's `RunOptions`). A node refuses an interface or an address it doesn't have, and counts every SYN of a TCP run, the first connect included.
 
+## Compare (D7)
+
+Built 2026-11-30, the fourth release of D7 and the CLI's part of Comparisons (C2).
+
+- `rvrs compare <id> <id> [<id>…]` or `--last <n>`: two to six runs of one tool from history and the account's runs, the first the baseline. `rvrs-core/src/compare.rs` is the web's `compareFigures` and `pathChange` in Rust, with one decimal rounded as JavaScript's `toFixed(1)` rounds it, so the two agree on a value such as 1.25. A path parts at a hop only where no address answered in both runs, reading `responders` where a report has them. `differs` is the MCP server's list with `probe` after it.
+- On a terminal: a line per run with its probe (`TCP 443`, `TOS 184`), what they differ in, the figures with each distance, the networks each path crossed (an IX by its name), and where each path leaves the baseline's. `--json` is the shape of MCP's `compare_runs` reply.
+
 ## Planned, in order
 
 1. A trace over a real multi-hop path on a Linux host; CI for macOS (arm64, x86_64) and Linux (x86_64, arm64); a Homebrew tap that installs completions, so they work without a setup step.

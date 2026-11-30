@@ -16,6 +16,7 @@ Every command rvrs has, the report `--json` prints, and the files rvrs keeps.
 | `rvrs bgp glass` | Lists your looking glasses. `glass add`, `glass remove` and `glass test` manage them |
 | `rvrs last` | Shows the newest run |
 | `rvrs show <id>` | Shows a run from history. The first characters of the id are enough, and `rvrs history` lists six of its 26 |
+| `rvrs compare <id> <id> [<id>…]` | Lays two to six runs of one tool side by side, the first as the baseline: how they differ, each figure with its distance from the baseline, the networks each path crossed and the hop where a path leaves the baseline's. `--last 2` takes the newest. `--json` prints what the MCP server's `compare_runs` answers |
 | `rvrs history [tool] [target]` | Lists the runs on this device, all of them or those of a tool, a target or both: `rvrs history mtr example.com`. A target matches on any part of it. `rvrs history clear` deletes them |
 | `rvrs save [id] [--case <name>]` | Saves the newest run, or the one named, into the case used last or the one named |
 | `rvrs saved` | Lists saved runs. `rvrs saved remove <id>` takes one out |

@@ -16,7 +16,8 @@
       "scheduleId": null,
       "address": "104.20.23.154",
       "family": "IPv4",
-      "link": "https://app.rvrs.dev/runs/00000000-0000-4000-8000-000000000003"
+      "link": "https://app.rvrs.dev/runs/00000000-0000-4000-8000-000000000003",
+      "probe": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
@@ -34,7 +35,8 @@
       "scheduleId": null,
       "address": "104.20.23.154",
       "family": "IPv4",
-      "link": "https://app.rvrs.dev/runs/00000000-0000-4000-8000-000000000002"
+      "link": "https://app.rvrs.dev/runs/00000000-0000-4000-8000-000000000002",
+      "probe": null
     }
   ],
   "differs": [],
