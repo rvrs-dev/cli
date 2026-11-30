@@ -11,9 +11,16 @@
 //! `term.rs` guards its lines, and the Console cleans its buffer with [`clean_buffer`] before a
 //! frame is drawn. What rvrs writes past the guard on purpose is its own cursor codes in
 //! `term.rs` and the Console's clipboard write.
+//!
+//! rvrs's own color and erase-line codes carry [`mark`], a token only this process knows, made
+//! of characters a terminal draws with no width. The guard lets a code through only behind it and
+//! takes the token out, so a code that came in with text from the network is escaped however much
+//! it looks like one of rvrs's.
 
 use std::borrow::Cow;
+use std::hash::{BuildHasher, Hasher};
 use std::io::{self, Write};
+use std::sync::OnceLock;
 
 /// `print!` through the guard.
 macro_rules! print {
@@ -49,22 +56,59 @@ macro_rules! eprintln {
     };
 }
 
+/// The token rvrs's own terminal codes carry: 32 characters of no width, from 64 random bits
+/// this process drew when it started. Tests use none, so they read the codes as they are.
+pub fn mark() -> &'static str {
+    static MARK: OnceLock<String> = OnceLock::new();
+    MARK.get_or_init(|| {
+        if cfg!(test) {
+            return String::new();
+        }
+        // RandomState is keyed by the system's random source for each process.
+        let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+        hasher.write_u64(std::process::id().into());
+        let bits = hasher.finish();
+        const DIGITS: [char; 4] = ['\u{200B}', '\u{200C}', '\u{200D}', '\u{2060}'];
+        (0..32)
+            .map(|index| DIGITS[((bits >> (2 * index)) & 3) as usize])
+            .collect()
+    })
+}
+
 /// Text a terminal shows and doesn't act on. rvrs's own colors (SGR with the codes it uses) and
-/// erase-line pass, and so does a carriage return at the start, which redraws a progress line.
-/// Every other control character, DEL, the C1 controls and the bidirectional overrides become
-/// `\uXXXX`.
+/// erase-line pass behind [`mark`], and so does a carriage return at the start, which redraws a
+/// progress line. Every other control character, DEL, the C1 controls and the bidirectional
+/// overrides become `\uXXXX`.
 pub fn guard(text: &str) -> Cow<'_, str> {
+    guard_with(text, mark())
+}
+
+fn guard_with<'a>(text: &'a str, mark: &str) -> Cow<'a, str> {
     let acts = |(index, character): (usize, char)| {
         character == '\x1b' || escaped(character) || (character == '\r' && index > 0)
     };
-    if !text.char_indices().any(acts) {
+    let marked = !mark.is_empty() && text.contains(mark);
+    if !marked && !text.char_indices().any(acts) {
         return Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len() + 16);
     let mut rest = text;
     let mut first = true;
     while let Some(character) = rest.chars().next() {
-        if character == '\x1b' {
+        // A code of rvrs's own: the token, then the code. The token goes, the code stays.
+        if !mark.is_empty() && rest.starts_with(mark) {
+            let after = &rest[mark.len()..];
+            match own_sequence(after) {
+                Some(length) => {
+                    out.push_str(&after[..length]);
+                    rest = &after[length..];
+                }
+                None => rest = after,
+            }
+            first = false;
+            continue;
+        }
+        if character == '\x1b' && mark.is_empty() {
             if let Some(length) = own_sequence(rest) {
                 out.push_str(&rest[..length]);
                 rest = &rest[length..];
@@ -208,6 +252,26 @@ mod tests {
         assert_eq!(guard(painted), painted);
         assert_eq!(guard("\r\x1b[K"), "\r\x1b[K");
         assert_eq!(guard("\r12% \x1b[K"), "\r12% \x1b[K");
+    }
+
+    /// Outside tests every code of rvrs's own carries the token, and one without it is escaped:
+    /// a color or an erase-line that came in with a hostname or a TXT record does nothing.
+    #[test]
+    fn a_code_without_the_token_is_escaped_however_it_looks() {
+        let mark = "\u{200B}\u{2060}\u{200C}";
+        let painted = format!("{mark}\x1b[31mlost{mark}\x1b[0m");
+        assert_eq!(guard_with(&painted, mark), "\x1b[31mlost\x1b[0m");
+        assert_eq!(
+            guard_with("evil\x1b[31m red\x1b[0m\x1b[K", mark),
+            "evil\\u001b[31m red\\u001b[0m\\u001b[K"
+        );
+        let progress = format!("\r12% {mark}\x1b[K");
+        assert_eq!(guard_with(&progress, mark), "\r12% \x1b[K");
+        // A token alone, or one before a code that isn't rvrs's, leaves nothing behind it.
+        assert_eq!(
+            guard_with(&format!("a{mark}b{mark}\x1b]52;c;x\x07"), mark),
+            "ab\\u001b]52;c;x\\u0007"
+        );
     }
 
     #[test]
