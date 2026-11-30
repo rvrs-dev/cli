@@ -1798,6 +1798,53 @@
                 "type": "string",
                 "format": "uri",
                 "description": "The page on the web app, for the person who is signed in."
+              },
+              "probe": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "protocol": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "port": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 65535
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tos": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protocol",
+                      "port",
+                      "tos"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How the probes went out: TCP and its port, a TOS byte. Null for ICMP echo with a TOS byte of 0."
               }
             },
             "required": [
@@ -1813,7 +1860,8 @@
               "scheduleId",
               "address",
               "family",
-              "link"
+              "link",
+              "probe"
             ],
             "additionalProperties": false
           }
@@ -1828,7 +1876,8 @@
               "address",
               "family",
               "origin",
-              "count"
+              "count",
+              "probe"
             ]
           },
           "description": "What the runs do not share. Figures compare like with like only where this is empty."
