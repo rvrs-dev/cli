@@ -65,18 +65,7 @@ pub struct ReportHop {
 }
 
 /// An internet exchange, as PeeringDB names it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReportExchange {
-    pub name: String,
-    #[serde(default)]
-    pub city: Option<String>,
-    /// ISO 3166-1 alpha-2.
-    #[serde(default)]
-    pub country: Option<String>,
-    /// The exchange's id at PeeringDB.
-    #[serde(default)]
-    pub peeringdb: Option<u32>,
-}
+pub type ReportExchange = crate::exchanges::Exchange;
 
 /// One address that answered at a hop.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -112,6 +101,42 @@ pub struct ReportChange {
 pub const RESPONDERS: usize = 16;
 /// How many responder changes a hop keeps in a report, the newest.
 pub const CHANGES: usize = 50;
+
+/// Every address that answered at a hop, when more than one did.
+fn responders_of(run: &Run, hop: &crate::model::Hop) -> Option<Vec<ReportResponder>> {
+    let all = run.responders(hop);
+    (all.len() > 1).then(|| {
+        all.iter()
+            .take(RESPONDERS)
+            .map(|(address, received)| {
+                let network = run.network(*address);
+                ReportResponder {
+                    address: address.to_string(),
+                    hostname: run.name(*address).map(str::to_string),
+                    asn: network.map(|network| network.label()),
+                    network: network.map(|network| network.name.clone()),
+                    exchange: run.exchange(*address).cloned(),
+                    received: *received,
+                }
+            })
+            .collect()
+    })
+}
+
+/// An MTR hop's responder changes, the newest [`CHANGES`], or None when it has none.
+fn changes_of(run: &Run, hop: &crate::model::Hop) -> Option<Vec<ReportChange>> {
+    let all = run.changes(hop);
+    (!all.is_empty()).then(|| {
+        all[all.len().saturating_sub(CHANGES)..]
+            .iter()
+            .map(|change| ReportChange {
+                round: change.round,
+                from: change.from.to_string(),
+                to: change.to.to_string(),
+            })
+            .collect()
+    })
+}
 
 /// How many samples a hop carries in a report: enough to draw every round of a usual MTR.
 pub const HOP_SAMPLES: usize = 120;
@@ -451,6 +476,9 @@ impl Report {
                 interpretation.push(note);
             }
         }
+        if let Some(note) = run.shared_address_note() {
+            interpretation.push(note);
+        }
         let hops = path
             .iter()
             .map(|hop| {
@@ -473,9 +501,9 @@ impl Report {
                     sent: Some(stats.sent as u32),
                     received: Some(stats.received as u32),
                     samples: Some(samples_of(&hop.probes, HOP_SAMPLES)),
-                    exchange: None,
-                    responders: None,
-                    changes: None,
+                    exchange: address.and_then(|address| run.exchange(address)).cloned(),
+                    responders: responders_of(run, hop),
+                    changes: changes_of(run, hop),
                 }
             })
             .collect();

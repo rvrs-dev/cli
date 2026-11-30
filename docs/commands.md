@@ -64,7 +64,7 @@ Flags on every run: `--json` prints the report, `--classic` prints the original 
 | `origin` | Where the run was made from: `node` (`null` is this device), `sourceAddress` and `publicAddress`. A run from a node stored in an account also has the node's `tags` and `location` as they were that day |
 | `outcome` | `reached`, `exhausted`, `stopped` or `failed`, with the reason in `error` |
 | `measured` | What was measured, as `name`, `value` and `unit`. For a BGP lookup: the collector peers that see the prefix, the distinct paths and the origin AS number |
-| `hops` | Traceroute and MTR: each hop's address, name, network, loss and average |
+| `hops` | Traceroute and MTR: each hop's address, name, network, loss and average. `exchange` names the internet exchange a hop answered from, `responders` lists every address that answered when more than one did, and an MTR's `changes` are the hop's responder changes, each with its `round` |
 | `records` | DNS: the reference answer |
 | `mtu` | `traceroute --mtu`: `bytes`, `finding` (`full`, `limited`, `silent` or `unknown`), `limitedBy` and `tried` |
 | `probe` | A TCP traceroute: `protocol`, `port` and `state` (`open`, `closed` or `filtered`) |

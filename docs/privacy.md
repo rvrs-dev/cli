@@ -5,6 +5,7 @@ These are the requests rvrs makes.
 - Probes and ping packets, to the target and the routers on the way.
 - Reverse DNS for each hop, through the system resolver. `-n` turns it off.
 - For each public hop address, a lookup of its network and location at stat.ripe.net (RIPEstat), cached for a week. Private addresses are never sent.
+- Once a day, while lookups are on, the list of internet exchanges and their peering LAN prefixes from api.rvrs.dev, which takes it from PeeringDB. It is matched against hop addresses on this device, so no address is sent for it. A traceroute or an MTR makes the request, and a node makes none.
 - One request to stat.ripe.net for this device's public address, shown in history as PUBLIC. The classic output skips it.
 - The questions of `rvrs dig`: to this device's resolver, to 1.1.1.1, 8.8.8.8 and 9.9.9.9, and to the root, TLD and authoritative servers of the name. One question in dig's output goes to the one server asked.
 - The requests of `rvrs bgp`, to stat.ripe.net: the address, prefix or AS number that was looked up (for a hostname, up to eight of the addresses it resolves to), the origin AS with up to 40 of its prefixes, and the AS numbers in the paths, for their holders' names. The prefix and the origin AS number also go to each of your looking glasses. `--no-glasses` leaves those out.

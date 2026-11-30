@@ -236,6 +236,8 @@ fn host_name() -> String {
 }
 
 pub fn run(arguments: &[String]) -> ExitCode {
+    // The API fills the internet exchange into the runs a node sends, so a node reads no list.
+    rvrs_core::exchanges::disable();
     if arguments
         .iter()
         .any(|argument| argument == "--help" || argument == "-h")

@@ -3877,13 +3877,16 @@ impl App {
                     .saturating_sub(1)
                     .min(path.len().saturating_sub(1));
                 // A search can hide the hop that names the network, so each row names its own.
-                network_cells[index] = match (group.network, position) {
-                    (Some(network), 0) => format!("{} {}", network.label(), network.name),
-                    (Some(network), _) if !words.is_empty() => {
+                network_cells[index] = match (group.exchange, group.network, position) {
+                    (Some(exchange), _, 0) => exchange.label(),
+                    (Some(exchange), _, _) if !words.is_empty() => exchange.label(),
+                    (Some(_), _, _) => "\u{2506}".to_string(),
+                    (None, Some(network), 0) => format!("{} {}", network.label(), network.name),
+                    (None, Some(network), _) if !words.is_empty() => {
                         format!("{} {}", network.label(), network.name)
                     }
-                    (Some(_), _) => "\u{2506}".to_string(),
-                    (None, _) => String::new(),
+                    (None, Some(_), _) => "\u{2506}".to_string(),
+                    (None, None, _) => String::new(),
                 };
             }
         }
@@ -3900,6 +3903,7 @@ impl App {
         } else {
             notes.extend(rvrs_core::report::Report::of(run).interpretation);
         }
+        notes.extend(run.change_notes());
         let note_lines: Vec<String> = notes
             .iter()
             .flat_map(|note| pretty::wrap(note, columns.saturating_sub(2).clamp(20, 110)))
@@ -4138,13 +4142,16 @@ impl App {
                     .saturating_sub(1)
                     .min(path.len().saturating_sub(1));
                 // A search can hide the hop that names the network, so each row names its own.
-                network_cells[index] = match (group.network, position) {
-                    (Some(network), 0) => format!("{} {}", network.label(), network.name),
-                    (Some(network), _) if !words.is_empty() => {
+                network_cells[index] = match (group.exchange, group.network, position) {
+                    (Some(exchange), _, 0) => exchange.label(),
+                    (Some(exchange), _, _) if !words.is_empty() => exchange.label(),
+                    (Some(_), _, _) => "\u{2506}".to_string(),
+                    (None, Some(network), 0) => format!("{} {}", network.label(), network.name),
+                    (None, Some(network), _) if !words.is_empty() => {
                         format!("{} {}", network.label(), network.name)
                     }
-                    (Some(_), _) => "\u{2506}".to_string(),
-                    (None, _) => String::new(),
+                    (None, Some(_), _) => "\u{2506}".to_string(),
+                    (None, None, _) => String::new(),
                 };
             }
         }

@@ -560,7 +560,14 @@ pub fn table(run: &Run, style: Style, total: usize) -> Vec<String> {
         .max()
         .unwrap_or_default();
     for group in groups(run) {
-        if let Some(network) = group.network {
+        if let Some(exchange) = group.exchange {
+            let line = format!(
+                "{} {}",
+                style.bold(&exchange.name),
+                style.dim("\u{00B7} IX")
+            );
+            out.push(format!("{}{line}", " ".repeat(lead)));
+        } else if let Some(network) = group.network {
             let mut line = format!(
                 "{} {}",
                 style.bold(&network.label()),
@@ -594,38 +601,42 @@ fn hop_row(run: &Run, hop: &Hop, style: Style, layout: &Layout, slowest: Duratio
     let host = match hop.address() {
         Some(address) => {
             let text_address = address.to_string();
-            let others = hop.addresses().len() - 1;
+            let others = run.responders(hop).len().max(1) - 1;
             let more = if others > 0 {
                 format!(" +{others}")
             } else {
                 String::new()
             };
+            // A hop whose responder changed is worth a look: a mark here, the sentence under the
+            // table.
+            let mark = if run.changes(hop).is_empty() {
+                ""
+            } else {
+                " \u{21BA}"
+            };
+            let tail = format!("{}{}", style.dim(&more), style.yellow(mark));
+            let tail_width = width(&more) + width(mark);
             match run.name(address) {
-                Some(name) if layout.host >= width(&text_address) + width(&more) + 9 => {
-                    let name = truncate_middle(
-                        name,
-                        layout.host - width(&text_address) - width(&more) - 1,
-                    );
+                Some(name) if layout.host >= width(&text_address) + tail_width + 9 => {
+                    let name =
+                        truncate_middle(name, layout.host - width(&text_address) - tail_width - 1);
                     let shown = if hop.is_destination {
                         style.bold(&name)
                     } else {
                         name
                     };
-                    format!("{shown} {}{}", style.dim(&text_address), style.dim(&more))
+                    format!("{shown} {}{tail}", style.dim(&text_address))
                 }
-                Some(name) => {
-                    truncate_middle(name, layout.host.saturating_sub(width(&more)))
-                        + &style.dim(&more)
-                }
+                Some(name) => truncate_middle(name, layout.host.saturating_sub(tail_width)) + &tail,
                 None => {
                     let shown =
-                        truncate_middle(&text_address, layout.host.saturating_sub(width(&more)));
+                        truncate_middle(&text_address, layout.host.saturating_sub(tail_width));
                     let shown = if hop.is_destination {
                         style.bold(&shown)
                     } else {
                         shown
                     };
-                    format!("{shown}{}", style.dim(&more))
+                    format!("{shown}{tail}")
                 }
             }
         }
@@ -745,6 +756,9 @@ pub fn live_lines(run: &Run, style: Style, total: usize, frame: usize) -> Vec<St
         style.blue(SPINNER[frame % SPINNER.len()]),
         style.dim(&status)
     ));
+    for note in run.change_notes() {
+        out.extend(pretty::wrap(&note, total.clamp(40, 100)));
+    }
     out
 }
 
@@ -857,6 +871,9 @@ pub fn closing_lines(
             };
             out.push(painted);
         }
+    }
+    for note in run.change_notes() {
+        out.extend(pretty::wrap(&note, total.clamp(40, 100)));
     }
     out
 }

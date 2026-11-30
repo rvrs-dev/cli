@@ -117,7 +117,14 @@ pub fn table_rows(run: &Run, style: Style, total_width: usize) -> Vec<(Option<u8
 
     let mut out = Vec::new();
     for group in groups(run) {
-        if let Some(network) = group.network {
+        if let Some(exchange) = group.exchange {
+            let header = format!(
+                "{} {}",
+                style.bold(&exchange.name),
+                style.dim("\u{00B7} IX")
+            );
+            out.push((None, format!("{}{header}", " ".repeat(lead))));
+        } else if let Some(network) = group.network {
             let mut header = format!(
                 "{} {}",
                 style.bold(&network.label()),
@@ -192,7 +199,7 @@ fn hop_row(
     };
 
     // The host: its name, then the address dimmed. Without a name the address stands alone.
-    let others = hop.addresses().len() - 1;
+    let others = run.responders(hop).len().max(1) - 1;
     let more = if others > 0 {
         format!(" +{others}")
     } else {

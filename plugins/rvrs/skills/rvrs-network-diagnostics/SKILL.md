@@ -100,6 +100,9 @@ Field by field, per tool, with jq recipes: [the report](references/report.md).
 | Loss at a middle hop, none at the target | That router likely limits its ICMP replies | Nothing. Say that it isn't path loss |
 | Loss from one hop on, carried to the target | Path loss, likely beginning at that hop | A second run, the other IP family, a second target behind the same network |
 | Latency that rises at a hop and stays high to the end | Delay added from that hop on | The networks on both sides of it in `hops[].asn`, then history for when it began |
+| A hop with `changes` | Another address answered at that hop from that round on. A route change or a balancing router | Whether the latency or loss after the hop changed at the same round |
+| A hop with `exchange` | The path crosses that internet exchange there | Nothing by itself. Name it when two runs differ at that hop |
+| `interpretation` names shared address space | The line is likely behind carrier-grade NAT | Nothing by itself. It matters for inbound connections and for a ticket |
 | `exhausted` | No reply to ICMP. The service can still be up | `rvrs traceroute` for how far probes get, and history for whether it ever answered |
 | `probe.state` is `filtered` | Nothing answered on that TCP port. `interpretation` names the last router that did | The same trace to a port known to be open, such as 443. If that reaches the target, the filter is about the port |
 | `mtu.finding` is `silent` | Small packets cross and larger ones vanish with no message | The same check from another network if there is one. Then it is worth a ticket: TLS and large transfers hang on such a path |

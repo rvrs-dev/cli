@@ -136,6 +136,16 @@ With Homebrew's rustup, `/opt/homebrew/opt/rustup/bin` must be on PATH. To see t
 - A networking change comes with a parsing or model test. A live trace against a public host is the integration check.
 - A new build feature is a feature of `crates/rvrs` in `default`, a row in `features::ALL`, a name in `install.sh`'s `features` line and in the node protocol's `features`, and a refusal where its command starts. Its dependencies are optional and come in with the feature. A crate that comes into the small build goes into `scripts/small-build.deps` in the same commit, with its size in the message.
 
+## Richer traces (D7)
+
+Built 2026-11-30, the second release of D7 (`../ios-app/docs/initiatives/traces-for-network-engineers.md`), after a comparison with ttl and an outside review of the plan.
+
+- The report gains `hops[].exchange`, `hops[].responders` (each with its own `exchange`) and an MTR's `hops[].changes`, and `probe.tos` and `origin.interface` for the probing release. All optional. `schema/README.md` has the rules (Responders and responder changes, Internet exchanges, What points to a home), `schema/responder-changes.json` the cases, `schema/exchanges/` the list's contract, and four fixtures show them.
+- Exchanges: `rvrs-core/src/exchanges.rs` reads `RVRS_API/v1/exchanges` at most once a day into `exchanges.json` in the cache folder, with its ETag, and keeps a stale list when the API doesn't answer. The session reads it once a traceroute or an MTR has resolved its target, while lookups are on, and matches each address that answers, the longest prefix first, so no address leaves the device for it. `groups` puts a hop at an exchange in a group of its own, drawn as `{name} · IX`. `rvrs node` calls `exchanges::disable()`, since the API fills a node's runs.
+- Responders and responder changes: `Run::responders` counts who answered at a hop, and `Run::changes` runs the rule in `rvrs-core/src/responders.rs` over a hop's slots in round order, starting from `Run::carries`, the detector's state for the rounds a long MTR dropped, so a change keeps its round. A run from a report states the report's. A hop with a change gets a yellow `↺` in the MTR table and the sentence under it, the same words as the app and the web.
+- `Run::shared_address_note`: a source address, or a hop before the first public hop, in 100.64.0.0/10 gives the sentence on carrier-grade NAT in `interpretation`, for IPv4 traceroutes and MTRs. A target in that range (a tailnet peer) gives none.
+- Checked against PeeringDB's real list served locally: from a TDC line in Denmark the path to www.hetzner.com crosses NL-ix and the one to www.netnod.se Netnod Copenhagen, and a 40-round MTR named no change. Not checked: an MTR across a real responder change, and a line behind carrier-grade NAT.
+
 ## Planned, in order
 
 1. A trace over a real multi-hop path on a Linux host; CI for macOS (arm64, x86_64) and Linux (x86_64, arm64); a Homebrew tap that installs completions, so they work without a setup step.

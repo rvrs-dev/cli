@@ -12,8 +12,10 @@ use serde::{Deserialize, Serialize};
 use crate::bgp::{BgpEvent, BgpResult};
 use crate::dns::{DnsEvent, DnsResult};
 use crate::engine::{Ending, Event, ReplyKind};
+use crate::exchanges::Exchange;
 use crate::format;
 use crate::report::Report;
+use crate::responders::{Change, Detector};
 use crate::{is_private, Family, FamilyChoice};
 
 /// The tools rvrs has. Only the ones `is_available` run in the CLI today.
@@ -176,6 +178,12 @@ pub struct Reported {
     pub p50: Option<u64>,
     #[serde(default)]
     pub p95: Option<u64>,
+    /// Every address that answered at the hop, as the report lists them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub responders: Option<Vec<(IpAddr, u32)>>,
+    /// The hop's responder changes, as the report states them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changes: Option<Vec<Change>>,
 }
 
 impl Reported {
@@ -500,6 +508,24 @@ pub struct Run {
     /// shown as they came. None is a run with a record of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub report: Option<Box<Report>>,
+    /// The internet exchanges of the hosts that answered, for those on an exchange's peering LAN.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub exchanges: BTreeMap<IpAddr, Exchange>,
+    /// MTR only: what the rounds a long run dropped said about each hop's responders.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub carries: BTreeMap<u8, Detector>,
+}
+
+/// Shared address space, 100.64.0.0/10 (RFC 6598): what carrier-grade NAT puts between a line
+/// and the provider's NAT.
+pub fn is_shared(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => {
+            let [first, second, ..] = v4.octets();
+            first == 100 && (64..=127).contains(&second)
+        }
+        IpAddr::V6(_) => false,
+    }
 }
 
 impl Run {
@@ -526,6 +552,8 @@ impl Run {
             tcp: None,
             mtu: None,
             report: None,
+            exchanges: BTreeMap::new(),
+            carries: BTreeMap::new(),
         }
     }
 
@@ -596,26 +624,42 @@ impl Run {
                 .as_deref()
                 .and_then(|address| address.parse().ok());
             if let Some(address) = address {
-                if let Some(name) = &hop.hostname {
-                    run.names.insert(address, name.clone());
-                }
-                let number = hop
-                    .asn
-                    .as_deref()
-                    .and_then(|label| label.trim_start_matches("AS").parse().ok());
-                if let Some(number) = number {
-                    run.networks.insert(
-                        address,
-                        Some(Network {
-                            number,
-                            name: hop.network.clone().unwrap_or_default(),
-                            country: None,
-                            city: None,
-                            prefix: None,
-                        }),
-                    );
-                }
+                run.learn(
+                    address,
+                    hop.hostname.as_deref(),
+                    hop.asn.as_deref(),
+                    hop.network.as_deref(),
+                    hop.exchange.as_ref(),
+                );
             }
+            let responders: Option<Vec<(IpAddr, u32)>> = hop.responders.as_ref().map(|listed| {
+                listed
+                    .iter()
+                    .filter_map(|responder| {
+                        let address: IpAddr = responder.address.parse().ok()?;
+                        run.learn(
+                            address,
+                            responder.hostname.as_deref(),
+                            responder.asn.as_deref(),
+                            responder.network.as_deref(),
+                            responder.exchange.as_ref(),
+                        );
+                        Some((address, responder.received))
+                    })
+                    .collect()
+            });
+            let changes: Option<Vec<Change>> = hop.changes.as_ref().map(|stated| {
+                stated
+                    .iter()
+                    .filter_map(|change| {
+                        Some(Change {
+                            round: change.round,
+                            from: change.from.parse().ok()?,
+                            to: change.to.parse().ok()?,
+                        })
+                    })
+                    .collect()
+            });
             run.hops.push(Hop {
                 ttl: hop.ttl,
                 probes: slots(hop.samples.as_deref().unwrap_or_default(), address),
@@ -631,6 +675,8 @@ impl Run {
                     jitter: hop.jitter_milliseconds.map(micros),
                     p50: None,
                     p95: None,
+                    responders,
+                    changes,
                 }),
             });
         }
@@ -646,6 +692,8 @@ impl Run {
             jitter: report.figure("jitter").map(micros),
             p50: report.figure("p50").map(micros),
             p95: report.figure("p95").map(micros),
+            responders: None,
+            changes: None,
         };
         if tool == Tool::Ping {
             run.hops = vec![Hop {
@@ -668,7 +716,13 @@ impl Run {
                     last.probes = slots(samples, last.address().or(destination));
                 }
                 let address = last.address();
-                last.reported = Some(Reported { address, ..whole });
+                let listed = last.reported.take().unwrap_or_default();
+                last.reported = Some(Reported {
+                    address,
+                    responders: listed.responders,
+                    changes: listed.changes,
+                    ..whole
+                });
             }
         }
         run.queries = run
@@ -1023,6 +1077,14 @@ impl Run {
             let drop = index + 1 - Self::MAX_ROUNDS;
             for hop in &mut self.hops {
                 let count = drop.min(hop.probes.len());
+                // What the dropped rounds said about responders stays, so a change keeps its
+                // round and isn't found twice.
+                let carry = self.carries.entry(hop.ttl).or_default();
+                for (index, slot) in hop.probes[..count].iter().enumerate() {
+                    if let Slot::Reply { from, .. } = slot {
+                        carry.reply(self.first_round + index as u32 + 1, *from);
+                    }
+                }
                 hop.probes.drain(..count);
             }
             self.first_round += drop as u32;
@@ -1247,6 +1309,130 @@ impl Run {
         self.networks.get(&address)?.as_ref()
     }
 
+    /// What a report says about a host: its name, network and exchange.
+    fn learn(
+        &mut self,
+        address: IpAddr,
+        hostname: Option<&str>,
+        asn: Option<&str>,
+        network: Option<&str>,
+        exchange: Option<&Exchange>,
+    ) {
+        if let Some(name) = hostname {
+            self.names.insert(address, name.to_string());
+        }
+        let number = asn.and_then(|label| label.trim_start_matches("AS").parse().ok());
+        if let Some(number) = number {
+            self.networks.insert(
+                address,
+                Some(Network {
+                    number,
+                    name: network.unwrap_or_default().to_string(),
+                    country: None,
+                    city: None,
+                    prefix: None,
+                }),
+            );
+        }
+        if let Some(exchange) = exchange {
+            self.exchanges.insert(address, exchange.clone());
+        }
+    }
+
+    /// The internet exchange whose peering LAN holds the address.
+    pub fn exchange(&self, address: IpAddr) -> Option<&Exchange> {
+        self.exchanges.get(&address)
+    }
+
+    /// Every address that answered at a hop with its replies, the busiest first, and in the order
+    /// they first answered where two have as many. A run from a report lists the report's.
+    pub fn responders(&self, hop: &Hop) -> Vec<(IpAddr, u32)> {
+        if let Some(listed) = hop
+            .reported
+            .as_ref()
+            .and_then(|reported| reported.responders.as_ref())
+        {
+            return listed.clone();
+        }
+        let mut counts: Vec<(IpAddr, u32)> = Vec::new();
+        for slot in &hop.probes {
+            if let Slot::Reply { from, .. } = slot {
+                match counts.iter_mut().find(|(address, _)| address == from) {
+                    Some((_, count)) => *count += 1,
+                    None => counts.push((*from, 1)),
+                }
+            }
+        }
+        counts.sort_by(|one, other| other.1.cmp(&one.1));
+        counts
+    }
+
+    /// An MTR hop's responder changes, oldest first, by the rule in `responders.rs`. A run from a
+    /// report states the report's.
+    pub fn changes(&self, hop: &Hop) -> Vec<Change> {
+        if let Some(stated) = hop
+            .reported
+            .as_ref()
+            .and_then(|reported| reported.changes.as_ref())
+        {
+            return stated.clone();
+        }
+        if self.tool != Tool::Mtr {
+            return Vec::new();
+        }
+        let mut detector = self.carries.get(&hop.ttl).cloned().unwrap_or_default();
+        for (index, slot) in hop.probes.iter().enumerate() {
+            if let Slot::Reply { from, .. } = slot {
+                detector.reply(self.first_round + index as u32 + 1, *from);
+            }
+        }
+        detector.changes().to_vec()
+    }
+
+    /// The sentences that state the path's responder changes, one per hop that has any.
+    pub fn change_notes(&self) -> Vec<String> {
+        self.path()
+            .iter()
+            .filter_map(|hop| crate::responders::sentence(hop.ttl, &self.changes(hop)))
+            .collect()
+    }
+
+    /// Traceroute and MTR over IPv4: a path that answers from shared address space (100.64.0.0/10)
+    /// before its first public hop, or a source address in it, suggests carrier-grade NAT. Shared
+    /// address space after a public hop says nothing about the line. A target in that space, such
+    /// as a peer on a tailnet, gives no sentence.
+    pub fn shared_address_note(&self) -> Option<String> {
+        if !matches!(self.tool, Tool::Traceroute | Tool::Mtr) {
+            return None;
+        }
+        if self.destination.is_some_and(is_shared) {
+            return None;
+        }
+        if let Some(source) = self.source.filter(|source| is_shared(*source)) {
+            return Some(format!(
+                "This device's address, {source}, is in shared address space, which suggests carrier-grade NAT on this line."
+            ));
+        }
+        for hop in self.path() {
+            let Some(address) = hop.address() else {
+                continue;
+            };
+            if !address.is_ipv4() {
+                return None;
+            }
+            if is_shared(address) {
+                return Some(format!(
+                    "Hop {} answers from {address}, in shared address space, which suggests carrier-grade NAT on this line.",
+                    hop.ttl
+                ));
+            }
+            if !is_private(address) {
+                return None;
+            }
+        }
+        None
+    }
+
     /// How many different public networks the path crosses.
     pub fn network_count(&self) -> usize {
         let mut numbers: Vec<u32> = self
@@ -1347,6 +1533,8 @@ impl Run {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Group<'a> {
     pub network: Option<&'a Network>,
+    /// An internet exchange: its hops answered from the exchange's peering LAN.
+    pub exchange: Option<&'a Exchange>,
     pub hops: Vec<&'a Hop>,
 }
 
@@ -1357,12 +1545,26 @@ pub struct Group<'a> {
 pub fn groups(run: &Run) -> Vec<Group<'_>> {
     struct Building<'a> {
         network: Option<&'a Network>,
+        exchange: Option<&'a Exchange>,
         hops: Vec<&'a Hop>,
         can_adopt: bool,
     }
     let mut groups: Vec<Building> = Vec::new();
     for hop in run.path() {
         let address = hop.address();
+        // A hop on an exchange's peering LAN is the exchange's, apart from the networks around it.
+        if let Some(exchange) = address.and_then(|address| run.exchange(address)) {
+            match groups.last_mut() {
+                Some(last) if last.exchange == Some(exchange) => last.hops.push(hop),
+                _ => groups.push(Building {
+                    network: None,
+                    exchange: Some(exchange),
+                    hops: vec![hop],
+                    can_adopt: false,
+                }),
+            }
+            continue;
+        }
         let network = address.and_then(|address| run.network(address));
         let anonymous = address.is_none_or(is_private);
         match (network, groups.last_mut()) {
@@ -1380,21 +1582,24 @@ pub fn groups(run: &Run) -> Vec<Group<'_>> {
             }
             (Some(network), _) => groups.push(Building {
                 network: Some(network),
+                exchange: None,
                 hops: vec![hop],
                 can_adopt: false,
             }),
             (None, Some(last)) if anonymous => last.hops.push(hop),
             (None, None) if anonymous => groups.push(Building {
                 network: None,
+                exchange: None,
                 hops: vec![hop],
                 can_adopt: true,
             }),
-            (None, Some(last)) if last.network.is_none() => {
+            (None, Some(last)) if last.network.is_none() && last.exchange.is_none() => {
                 last.hops.push(hop);
                 last.can_adopt = false;
             }
             (None, _) => groups.push(Building {
                 network: None,
+                exchange: None,
                 hops: vec![hop],
                 can_adopt: false,
             }),
@@ -1404,6 +1609,7 @@ pub fn groups(run: &Run) -> Vec<Group<'_>> {
         .into_iter()
         .map(|group| Group {
             network: group.network,
+            exchange: group.exchange,
             hops: group.hops,
         })
         .collect()
@@ -2044,5 +2250,189 @@ pub(crate) mod tests {
         let run: Run = serde_json::from_str(json).unwrap();
         assert!(run.hops.is_empty());
         assert_eq!(run.family, FamilyChoice::Auto);
+    }
+}
+
+#[cfg(test)]
+mod path_detail_tests {
+    use super::*;
+
+    fn fixture(name: &str) -> Report {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../schema/fixtures")
+            .join(name);
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    fn mtr_reply(run: &mut Run, ttl: u8, round: u32, from: &str) {
+        run.apply(&Event::MtrSent { ttl, round });
+        run.apply(&Event::MtrReply {
+            ttl,
+            round,
+            from: from.parse().unwrap(),
+            rtt: Duration::from_millis(5),
+            kind: ReplyKind::Intermediate,
+        });
+    }
+
+    #[test]
+    fn a_hop_on_a_peering_lan_is_grouped_under_its_exchange() {
+        let run = Run::from_report(&fixture("traceroute.exchange.json"), "ix7trc", None).unwrap();
+        let groups = groups(&run);
+        let named: Vec<String> = groups
+            .iter()
+            .map(|group| match (group.exchange, group.network) {
+                (Some(exchange), _) => exchange.label(),
+                (None, Some(network)) => network.label(),
+                (None, None) => "-".into(),
+            })
+            .collect();
+        assert_eq!(
+            named,
+            ["AS64500", "DE-CIX Frankfurt \u{00B7} IX", "AS64501"]
+        );
+        assert_eq!(groups[1].hops.len(), 1);
+        assert_eq!(groups[1].hops[0].ttl, 3);
+        // Read back, the report keeps the exchange.
+        let report = Report::of(&run);
+        let hop = &report.hops.as_ref().unwrap()[2];
+        assert_eq!(hop.exchange.as_ref().unwrap().peeringdb, Some(31));
+    }
+
+    #[test]
+    fn a_report_keeps_its_responders_and_their_changes() {
+        let run = Run::from_report(&fixture("mtr.responders.json"), "mt8rsp", None).unwrap();
+        let hop = &run.hops[1];
+        assert_eq!(
+            run.responders(hop),
+            vec![
+                ("198.51.100.1".parse().unwrap(), 40),
+                ("198.51.100.9".parse().unwrap(), 20)
+            ]
+        );
+        assert_eq!(
+            run.change_notes(),
+            ["Hop 2 changed responder at round 41, from 198.51.100.1 to 198.51.100.9."]
+        );
+        let ix: IpAddr = "80.81.194.25".parse().unwrap();
+        assert_eq!(run.exchange(ix).unwrap().name, "DE-CIX Frankfurt");
+        assert!(run.exchange("198.51.100.33".parse().unwrap()).is_none());
+        let report = Report::of(&run);
+        let third = &report.hops.as_ref().unwrap()[2];
+        let responders = third.responders.as_ref().unwrap();
+        assert_eq!(
+            responders[0].exchange.as_ref().unwrap().name,
+            "DE-CIX Frankfurt"
+        );
+        assert!(responders[1].exchange.is_none());
+        assert_eq!(
+            report.hops.as_ref().unwrap()[1].changes.as_ref().unwrap()[0].round,
+            41
+        );
+    }
+
+    #[test]
+    fn an_mtr_finds_a_responder_change_and_keeps_it_when_old_rounds_go() {
+        let mut run = Run::new(Tool::Mtr, "example.com", FamilyChoice::Auto, 0, 30);
+        run.destination = Some("203.0.113.80".parse().unwrap());
+        for round in 0..1300 {
+            let from = if round < 50 {
+                "198.51.100.1"
+            } else {
+                "198.51.100.9"
+            };
+            mtr_reply(&mut run, 1, round, from);
+        }
+        assert!(run.first_round > 50, "the change's rounds were dropped");
+        let changes = run.changes(&run.hops[0]);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].round, 51);
+        assert_eq!(changes[0].to, "198.51.100.9".parse::<IpAddr>().unwrap());
+        // A run kept in history reads its carry back.
+        let stored: Run = serde_json::from_str(&serde_json::to_string(&run).unwrap()).unwrap();
+        assert_eq!(stored.changes(&stored.hops[0]), changes);
+        // An older record without the field still loads.
+        let mut old = serde_json::to_value(&run).unwrap();
+        old.as_object_mut().unwrap().remove("carries");
+        old.as_object_mut().unwrap().remove("exchanges");
+        let old: Run = serde_json::from_value(old).unwrap();
+        assert!(old.exchanges.is_empty());
+    }
+
+    #[test]
+    fn a_balancing_hop_lists_its_responders_and_names_no_change() {
+        let mut run = Run::new(Tool::Mtr, "example.com", FamilyChoice::Auto, 0, 30);
+        for round in 0..60 {
+            let from = if round % 2 == 0 {
+                "198.51.100.1"
+            } else {
+                "198.51.100.9"
+            };
+            mtr_reply(&mut run, 1, round, from);
+        }
+        assert!(run.changes(&run.hops[0]).is_empty());
+        assert_eq!(run.responders(&run.hops[0]).len(), 2);
+        let report = Report::of(&run);
+        let hop = &report.hops.as_ref().unwrap()[0];
+        assert_eq!(hop.responders.as_ref().unwrap().len(), 2);
+        assert!(hop.changes.is_none());
+    }
+
+    fn trace(addresses: &[&str], source: Option<&str>, destination: &str) -> Run {
+        let mut run = Run::new(Tool::Traceroute, destination, FamilyChoice::Auto, 1, 30);
+        run.destination = Some(destination.parse().unwrap());
+        run.source = source.map(|source| source.parse().unwrap());
+        for (index, address) in addresses.iter().enumerate() {
+            let ttl = index as u8 + 1;
+            run.apply(&Event::Sent { ttl, round: 0 });
+            run.apply(&Event::Reply {
+                ttl,
+                round: 0,
+                from: address.parse().unwrap(),
+                rtt: Duration::from_millis(5),
+                kind: ReplyKind::Intermediate,
+            });
+        }
+        run
+    }
+
+    #[test]
+    fn shared_address_space_before_the_first_public_hop_suggests_carrier_grade_nat() {
+        let run = trace(
+            &["192.168.1.1", "100.64.0.1", "198.51.100.1"],
+            Some("192.168.1.20"),
+            "1.1.1.1",
+        );
+        assert_eq!(
+            run.shared_address_note().unwrap(),
+            "Hop 2 answers from 100.64.0.1, in shared address space, which suggests carrier-grade NAT on this line."
+        );
+        let after = trace(
+            &["192.168.1.1", "198.51.100.1", "100.64.0.1"],
+            None,
+            "1.1.1.1",
+        );
+        assert_eq!(after.shared_address_note(), None);
+        let own = trace(
+            &["100.72.0.1", "198.51.100.1"],
+            Some("100.72.4.9"),
+            "1.1.1.1",
+        );
+        assert_eq!(
+            own.shared_address_note().unwrap(),
+            "This device's address, 100.72.4.9, is in shared address space, which suggests carrier-grade NAT on this line."
+        );
+        // A peer on a tailnet lives in the same range.
+        let tailnet = trace(&["100.101.2.3"], Some("100.72.4.9"), "100.101.2.3");
+        assert_eq!(tailnet.shared_address_note(), None);
+        let six = trace(&["fe80::1", "2001:db8::1"], None, "2001:db8::2");
+        assert_eq!(six.shared_address_note(), None);
+        // The report carries it, and the fixture says the same.
+        let fixture = fixture("traceroute.cgnat.json");
+        let from_fixture = Run::from_report(&fixture, "cg9nat", None).unwrap();
+        assert_eq!(
+            from_fixture.shared_address_note().as_deref(),
+            fixture.interpretation.first().map(String::as_str)
+        );
     }
 }
