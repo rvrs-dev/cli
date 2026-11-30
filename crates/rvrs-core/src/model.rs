@@ -970,6 +970,14 @@ impl Run {
                     self.hops[usize::from(*ttl) - 1].is_destination =
                         *kind == ReplyKind::Destination;
                     self.hops.truncate(usize::from(*ttl));
+                } else if let Some(hop) = self
+                    .hops
+                    .get_mut(usize::from(*ttl) - 1)
+                    .filter(|hop| hop.is_destination)
+                {
+                    // A router answers where the destination did: the path got longer, and the
+                    // hops after this one count again.
+                    hop.is_destination = false;
                 }
                 is_new.then_some(*from)
             }
@@ -2458,6 +2466,45 @@ mod path_detail_tests {
             });
         }
         run
+    }
+
+    /// The destination answers at hop 6, then from round 4 at hop 8: hop 6 is a router again and
+    /// the run's destination is hop 8.
+    #[test]
+    fn an_mtr_whose_destination_moved_further_away_ends_at_its_new_hop() {
+        let mut run = Run::new(Tool::Mtr, "example.com", FamilyChoice::Auto, 0, 30);
+        run.destination = Some("203.0.113.80".parse().unwrap());
+        let reply = |run: &mut Run, ttl: u8, round: u32, from: &str, kind: ReplyKind| {
+            run.apply(&Event::MtrSent { ttl, round });
+            run.apply(&Event::MtrReply {
+                ttl,
+                round,
+                from: from.parse().unwrap(),
+                rtt: Duration::from_millis(5),
+                kind,
+            });
+        };
+        for round in 0..8 {
+            for ttl in 1..=5 {
+                reply(
+                    &mut run,
+                    ttl,
+                    round,
+                    &format!("198.51.100.{ttl}"),
+                    ReplyKind::Intermediate,
+                );
+            }
+            if round < 4 {
+                reply(&mut run, 6, round, "203.0.113.80", ReplyKind::Destination);
+            } else {
+                reply(&mut run, 6, round, "198.51.100.6", ReplyKind::Intermediate);
+                reply(&mut run, 7, round, "198.51.100.7", ReplyKind::Intermediate);
+                reply(&mut run, 8, round, "203.0.113.80", ReplyKind::Destination);
+            }
+        }
+        assert_eq!(run.destination_hop().map(|hop| hop.ttl), Some(8));
+        assert!(!run.hops[5].is_destination);
+        assert_eq!(run.path_len(), 8);
     }
 
     #[test]

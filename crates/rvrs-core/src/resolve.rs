@@ -159,9 +159,62 @@ pub fn source_toward(destination: IpAddr) -> Option<IpAddr> {
     socket.local_addr().ok().map(|local| local.ip())
 }
 
+/// The address a packet toward `destination` leaves from when it is sent as `send` says: bound to
+/// the interface and the address the person named, so a run that leaves through eth1 reports
+/// eth1's address and never the default route's.
+pub fn source_sending(destination: IpAddr, send: &crate::socket::SendOptions) -> Option<IpAddr> {
+    if let Some(source) = send.source {
+        return Some(source);
+    }
+    if send.interface.is_none() {
+        return source_toward(destination);
+    }
+    let domain = match destination {
+        IpAddr::V4(_) => socket2::Domain::IPV4,
+        IpAddr::V6(_) => socket2::Domain::IPV6,
+    };
+    let socket = socket2::Socket::new(domain, socket2::Type::DGRAM, None).ok()?;
+    send.apply(&socket, crate::Family::of(destination)).ok()?;
+    socket
+        .connect(&SocketAddr::new(destination, 33434).into())
+        .ok()?;
+    socket
+        .local_addr()
+        .ok()?
+        .as_socket()
+        .map(|local| local.ip())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Bound to an interface, the source is that interface's address, whatever the default
+    /// route says.
+    #[test]
+    fn the_source_follows_the_interface_the_probes_leave_through() {
+        let loopback = if cfg!(target_os = "linux") {
+            "lo"
+        } else {
+            "lo0"
+        };
+        let send = crate::socket::SendOptions {
+            interface: Some(loopback.into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            source_sending("127.0.0.1".parse().unwrap(), &send),
+            Some("127.0.0.1".parse().unwrap())
+        );
+        let named = crate::socket::SendOptions {
+            source: Some("192.0.2.10".parse().unwrap()),
+            ..Default::default()
+        };
+        assert_eq!(
+            source_sending("1.1.1.1".parse().unwrap(), &named),
+            Some("192.0.2.10".parse().unwrap())
+        );
+    }
 
     #[test]
     fn a_literal_wins_whatever_family_was_asked() {

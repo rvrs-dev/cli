@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 
-use crate::engine::{Ending, Event, MtrOptions, Options, ReplyKind};
+use crate::engine::{Ending, Event, MtrOptions, Options, Reach, ReplyKind};
 use crate::socket::SendOptions;
 use crate::Family;
 
@@ -272,8 +272,7 @@ fn execute(
     let answers = state.0 != PortState::Filtered;
 
     let mut probes: Vec<Probe> = Vec::new();
-    let mut destination_ttl: Option<u8> = None;
-    let mut farthest: u8 = 0;
+    let mut reach = Reach::new(options.first_ttl, options.max_ttl, options.silent);
     let mut slowest = Duration::ZERO;
     let mut round: u32 = 0;
     let mut ttl = options.first_ttl;
@@ -290,13 +289,7 @@ fn execute(
 
         // Where this round ends: at the destination once it is known, a few silent hops past
         // the last router when the port is filtered, at the highest TTL otherwise.
-        let limit = match destination_ttl {
-            Some(limit) => limit,
-            None if !answers || round > 0 => farthest
-                .saturating_add(options.silent)
-                .clamp(options.first_ttl, options.max_ttl),
-            None => options.max_ttl,
-        };
+        let limit = reach.limit(round, answers);
         if sending && ttl > limit {
             round += 1;
             ttl = options.first_ttl;
@@ -392,7 +385,7 @@ fn execute(
         settled.sort_by_key(|(index, _)| std::cmp::Reverse(*index));
         for (index, outcome) in settled {
             let probe = probes.remove(index);
-            let past = destination_ttl.is_some_and(|limit| probe.ttl > limit);
+            let past = reach.past(probe.ttl);
             match outcome {
                 None => {
                     if !past {
@@ -405,14 +398,10 @@ fn execute(
                         Answer::TimeExceeded => ReplyKind::Intermediate,
                         Answer::Unreachable(code) => ReplyKind::Unreachable(code),
                     };
-                    if kind != ReplyKind::Intermediate {
-                        destination_ttl =
-                            Some(destination_ttl.map_or(probe.ttl, |limit| limit.min(probe.ttl)));
-                    }
-                    if destination_ttl.is_some_and(|limit| probe.ttl > limit) {
+                    reach.reply(probe.ttl, probe.round, kind);
+                    if reach.past(probe.ttl) {
                         continue;
                     }
-                    farthest = farthest.max(probe.ttl);
                     // A failed socket's time is when it failed, which is when the answer came.
                     let answered_at = probe.failed_at.unwrap_or(at);
                     let rtt = answered_at.saturating_duration_since(probe.sent_at);
@@ -423,7 +412,9 @@ fn execute(
         }
 
         if !sending && probes.is_empty() {
-            let ending = destination_ttl.map_or(Ending::Exhausted, Ending::Reached);
+            let ending = reach
+                .destination()
+                .map_or(Ending::Exhausted, Ending::Reached);
             let _ = events.send(Event::Finished(ending));
             return Ok(());
         }
