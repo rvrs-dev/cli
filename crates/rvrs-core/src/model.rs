@@ -1367,8 +1367,9 @@ impl Run {
         self.exchanges.get(&address)
     }
 
-    /// Every address that answered at a hop with its replies, the busiest first, and in the order
-    /// they first answered where two have as many. A run from a report lists the report's.
+    /// Every address that answered at a hop with its replies over the whole run, the busiest first,
+    /// and in the order they first answered where two have as many. A run from a report lists the
+    /// report's.
     pub fn responders(&self, hop: &Hop) -> Vec<(IpAddr, u32)> {
         if let Some(listed) = hop
             .reported
@@ -1377,7 +1378,12 @@ impl Run {
         {
             return listed.clone();
         }
-        let mut counts: Vec<(IpAddr, u32)> = Vec::new();
+        // What the rounds a long MTR dropped counted, then the rounds it keeps.
+        let mut counts: Vec<(IpAddr, u32)> = self
+            .carries
+            .get(&hop.ttl)
+            .map(|carry| carry.counts().to_vec())
+            .unwrap_or_default();
         for slot in &hop.probes {
             if let Slot::Reply { from, .. } = slot {
                 match counts.iter_mut().find(|(address, _)| address == from) {
@@ -2394,6 +2400,14 @@ mod path_detail_tests {
             mtr_reply(&mut run, 1, round, from);
         }
         assert!(run.first_round > 50, "the change's rounds were dropped");
+        // The responders count the whole run, the dropped rounds included, as the app counts them.
+        assert_eq!(
+            run.responders(&run.hops[0]),
+            vec![
+                ("198.51.100.9".parse().unwrap(), 1250),
+                ("198.51.100.1".parse().unwrap(), 50)
+            ]
+        );
         let changes = run.changes(&run.hops[0]);
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].round, 51);
