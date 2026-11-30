@@ -247,7 +247,7 @@ fn print_classic(
     if run.destination.is_none() {
         return;
     }
-    let mut stdout = std::io::stdout().lock();
+    let mut stdout = crate::out::stdout();
     if !*header {
         let _ = writeln!(stdout, "{}", classic::header(run, options));
         *header = true;

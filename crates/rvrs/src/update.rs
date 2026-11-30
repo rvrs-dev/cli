@@ -631,7 +631,7 @@ fn update_checkout(
     match built {
         Ok(output) if output.status.success() => {}
         Ok(output) => {
-            let _ = std::io::stderr().write_all(&output.stderr);
+            let _ = crate::out::Guarded::new(std::io::stderr()).write_all(&output.stderr);
             return fail(
                 "The build failed, so the rvrs you have is unchanged. cargo's output is above.",
             );
@@ -1001,15 +1001,16 @@ fn with_spinner<T: Send>(style: Style, label: &str, work: impl FnOnce() -> T + S
                 String::new()
             };
             eprint!(
-                "\r{} {}\x1b[K",
+                "\r{} {}{}",
                 style.blue(SPINNER[frame % SPINNER.len()]),
-                style.dim(&format!("{label}{elapsed}"))
+                style.dim(&format!("{label}{elapsed}")),
+                Style::erase_line()
             );
             let _ = std::io::stderr().flush();
             frame += 1;
             std::thread::sleep(Duration::from_millis(80));
         }
-        eprint!("\r\x1b[K");
+        eprint!("\r{}", Style::erase_line());
         let _ = std::io::stderr().flush();
         handle.join().expect("the update step panicked")
     })

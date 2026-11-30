@@ -301,7 +301,7 @@ pub fn run(args: PingArgs, multicall: bool) -> ExitCode {
                     header = true;
                 }
                 if !args.quiet && names_ready {
-                    let mut stdout = std::io::stdout().lock();
+                    let mut stdout = crate::out::stdout();
                     for seq in fresh_packets(run, &mut printed) {
                         if let Some(line) =
                             classic_line(run, seq, args.options.payload, args.numeric)

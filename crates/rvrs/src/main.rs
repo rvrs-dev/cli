@@ -1,6 +1,8 @@
 //! rvrs: see what the network is doing. One binary that takes the place of the network tools
 //! engineers already type, with their flags, and shows results that explain themselves.
 
+#[macro_use]
+mod out;
 mod account;
 mod args;
 mod bgp;
