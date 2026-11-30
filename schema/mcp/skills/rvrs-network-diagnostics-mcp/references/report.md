@@ -34,7 +34,7 @@ A field the maker didn't fill is absent, never zero. An older CLI or a node that
 
 A hop can also have `exchange` (`name`, `city`, `country`, `peeringdb`): it answered from that internet exchange's peering LAN. `responders` lists every address that answered at a hop when more than one did, the busiest first, with `received`. An MTR hop's `changes` are its responder changes: another address answered 5 times in a row from that `round` on. A route change can cause one, and so can a balancing router. State it as observed and never call it a route change.
 
-`interpretation` carries the verdict on the destination and, when middle hops drop replies that later hops deliver, the sentence that names them as rate limiting. When this device's address or a hop before the first public one is in shared address space (100.64.0.0/10), a sentence says it suggests carrier-grade NAT on the line.
+`interpretation` carries the verdict on the destination and, when middle hops drop replies that later hops deliver, the sentence that names them as rate limiting. When this device's address or a hop before the first public one is in shared address space (RFC 6598), a sentence says it suggests carrier-grade NAT on the line.
 
 ## Traceroute
 
