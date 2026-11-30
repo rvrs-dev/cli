@@ -64,10 +64,16 @@ impl Style {
 
     fn paint(self, code: &str, text: &str) -> String {
         if self.color && !text.is_empty() {
-            format!("\x1b[{code}m{text}\x1b[0m")
+            let mark = crate::out::mark();
+            format!("{mark}\x1b[{code}m{text}{mark}\x1b[0m")
         } else {
             text.to_string()
         }
+    }
+
+    /// Erases the rest of the line, behind the token the guard lets rvrs's own codes through by.
+    pub fn erase_line() -> String {
+        format!("{}\x1b[K", crate::out::mark())
     }
 
     pub fn bold(self, text: &str) -> String {
