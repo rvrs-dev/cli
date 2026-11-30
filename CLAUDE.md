@@ -138,7 +138,7 @@ With Homebrew's rustup, `/opt/homebrew/opt/rustup/bin` must be on PATH. To see t
 
 ## Richer traces (D7)
 
-Built 2026-11-30, the second release of D7 (`../ios-app/docs/initiatives/traces-for-network-engineers.md`), after a comparison with ttl and an outside review of the plan.
+Released in rvrs 0.18.0 on 2026-11-30. Built the same day, the second release of D7 (`../ios-app/docs/initiatives/traces-for-network-engineers.md`), after a comparison with ttl and an outside review of the plan.
 
 - The report gains `hops[].exchange`, `hops[].responders` (each with its own `exchange`) and an MTR's `hops[].changes`, and `probe.tos` and `origin.interface` for the probing release. All optional. `schema/README.md` has the rules (Responders and responder changes, Internet exchanges, What points to a home), `schema/responder-changes.json` the cases, `schema/exchanges/` the list's contract, and four fixtures show them.
 - Exchanges: `rvrs-core/src/exchanges.rs` reads `RVRS_API/v1/exchanges` at most once a day into `exchanges.json` in the cache folder, with its ETag, and keeps a stale list when the API doesn't answer. The session reads it once a traceroute or an MTR has resolved its target, while lookups are on, and matches each address that answers, the longest prefix first, so no address leaves the device for it. `groups` puts a hop at an exchange in a group of its own, drawn as `{name} · IX`. `rvrs node` calls `exchanges::disable()`, since the API fills a node's runs.
@@ -148,7 +148,7 @@ Built 2026-11-30, the second release of D7 (`../ios-app/docs/initiatives/traces-
 
 ## Probing (D7)
 
-Built 2026-11-30, the third release of D7.
+Released in rvrs 0.18.0 on 2026-11-30, the third release of D7. `Reach` (`engine.rs`) is one rule for how far both MTR engines probe: a router answering at the destination's hop, or four rounds without the destination, sends the rounds past it again. With `-I` the source address comes from a socket bound as the probes are (`resolve::source_sending`).
 
 - `SendOptions` (`rvrs-core/src/socket.rs`): the TOS byte (`IP_TOS`, `IPV6_TCLASS`), the source address (a `bind` before the first send) and the interface (`SO_BINDTODEVICE` on Linux, `IP_BOUND_IF` and `IPV6_BOUND_IF` on macOS), none of them privileged. `Options`, `MtrOptions` and `PingOptions` carry them as `send`, the ICMP, TCP and path MTU sockets apply them, and `check` turns a missing interface or a foreign address into one sentence before a run starts. A source address decides the family when `-4` and `-6` don't.
 - The flags are the originals': ping `-Q` and `-I` (an interface or an address), mtr `-Q`, `-a`, `-I`, traceroute `-t`, `-s`, `-i`. The report has `probe.tos` (also for ICMP echo, as `protocol` `icmp` with no port) and `origin.interface`, and the title names both.
@@ -157,7 +157,7 @@ Built 2026-11-30, the third release of D7.
 
 ## Compare (D7)
 
-Built 2026-11-30, the fourth release of D7 and the CLI's part of Comparisons (C2).
+Released in rvrs 0.18.0 on 2026-11-30, the fourth release of D7 and the CLI's part of Comparisons (C2).
 
 - `rvrs compare <id> <id> [<id>…]` or `--last <n>`: two to six runs of one tool from history and the account's runs, the first the baseline. `rvrs-core/src/compare.rs` is the web's `compareFigures` and `pathChange` in Rust, with one decimal rounded as JavaScript's `toFixed(1)` rounds it, so the two agree on a value such as 1.25. A path parts at a hop only where no address answered in both runs, reading `responders` where a report has them. `differs` is the MCP server's list with `probe` after it.
 - On a terminal: a line per run with its probe (`TCP 443`, `TOS 184`), what they differ in, the figures with each distance, the networks each path crossed (an IX by its name), and where each path leaves the baseline's. `--json` is the shape of MCP's `compare_runs` reply.
