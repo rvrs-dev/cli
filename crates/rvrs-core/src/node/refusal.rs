@@ -260,6 +260,7 @@ impl Refusal {
                 install: None,
                 source_address: None,
                 public_address: None,
+                interface: None,
                 tags: None,
                 location: None,
                 metadata_revision: None,

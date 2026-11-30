@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rvrs.dev/schema/exchanges.schema.json",
+  "title": "Internet exchanges",
+  "description": "The internet exchanges PeeringDB knows, with their peering LAN prefixes, as GET /v1/exchanges serves them. A device matches a hop's address against the prefixes, the longest that holds it, so no address leaves the device for it. Fields are only added, and a reader ignores the ones it doesn't know.",
+  "type": "object",
+  "required": [
+    "fetchedAt",
+    "exchanges"
+  ],
+  "properties": {
+    "fetchedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the API read the list from PeeringDB."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the list came from."
+    },
+    "exchanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "peeringdb",
+          "name",
+          "prefixes"
+        ],
+        "properties": {
+          "peeringdb": {
+            "type": "integer",
+            "description": "The exchange's id at PeeringDB."
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "prefixes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "A peering LAN prefix in CIDR form, IPv4 or IPv6."
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -41,7 +41,77 @@ pub struct ReportHop {
     /// [`HOP_SAMPLES`]. `null` in the list is a probe that got no reply. A report from an
     /// origin that keeps no samples has none.
     pub samples: Option<Vec<Option<f64>>>,
+    /// The internet exchange the hop's address is on.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "or_none"
+    )]
+    pub exchange: Option<ReportExchange>,
+    /// Every address that answered at the hop, the busiest first, when more than one did.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "or_none"
+    )]
+    pub responders: Option<Vec<ReportResponder>>,
+    /// MTR: the hop's responder changes, the newest [`CHANGES`].
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "or_none"
+    )]
+    pub changes: Option<Vec<ReportChange>>,
 }
+
+/// An internet exchange, as PeeringDB names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportExchange {
+    pub name: String,
+    #[serde(default)]
+    pub city: Option<String>,
+    /// ISO 3166-1 alpha-2.
+    #[serde(default)]
+    pub country: Option<String>,
+    /// The exchange's id at PeeringDB.
+    #[serde(default)]
+    pub peeringdb: Option<u32>,
+}
+
+/// One address that answered at a hop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReportResponder {
+    pub address: String,
+    #[serde(default)]
+    pub hostname: Option<String>,
+    #[serde(default)]
+    pub asn: Option<String>,
+    #[serde(default)]
+    pub network: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "or_none"
+    )]
+    pub exchange: Option<ReportExchange>,
+    /// Replies from this address.
+    pub received: u32,
+}
+
+/// Another address answering at a hop from `round` on (schema/README.md, Responders and
+/// responder changes).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportChange {
+    /// Counted from the run's first round, 1-based.
+    pub round: u32,
+    pub from: String,
+    pub to: String,
+}
+
+/// How many responders a hop lists in a report.
+pub const RESPONDERS: usize = 16;
+/// How many responder changes a hop keeps in a report, the newest.
+pub const CHANGES: usize = 50;
 
 /// How many samples a hop carries in a report: enough to draw every round of a usual MTR.
 pub const HOP_SAMPLES: usize = 120;
@@ -114,6 +184,9 @@ pub struct ReportProbe {
     pub port: u16,
     /// open (a SYN-ACK came back), closed (a reset came back) or filtered (nothing did).
     pub state: Option<String>,
+    /// The TOS byte the probes carried, when it wasn't 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tos: Option<u8>,
 }
 
 /// Where a run was made from. A comparison only holds between runs of one origin.
@@ -136,6 +209,9 @@ pub struct ReportOrigin {
     pub source_address: Option<String>,
     /// The address the internet saw this device as, when it was asked.
     pub public_address: Option<String>,
+    /// The interface the probes were bound to, when the person named one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interface: Option<String>,
     /// The origin's tags as they were when the run was stored. The API writes them, whatever the
     /// sender put here, so a run made on this device has none. A reader that can't read them
     /// (a value that isn't text) leaves them out and still reads the run.
@@ -185,6 +261,7 @@ impl ReportOrigin {
             install: run.from.clone(),
             source_address: run.source.map(|address| address.to_string()),
             public_address: run.public_source.map(|address| address.to_string()),
+            interface: None,
             tags: None,
             location: None,
             metadata_revision: None,
@@ -366,6 +443,7 @@ impl Report {
                 protocol: "tcp".into(),
                 port: tcp.port,
                 state: tcp.state.map(|state| state.word().to_string()),
+                tos: None,
             }
         });
         if run.tool == Tool::Mtr {
@@ -395,6 +473,9 @@ impl Report {
                     sent: Some(stats.sent as u32),
                     received: Some(stats.received as u32),
                     samples: Some(samples_of(&hop.probes, HOP_SAMPLES)),
+                    exchange: None,
+                    responders: None,
+                    changes: None,
                 }
             })
             .collect();
@@ -1061,9 +1142,13 @@ mod tests {
                 "dns.json",
                 "iperf3.json",
                 "mtr.json",
+                "mtr.responders.json",
+                "mtr.tcp.json",
                 "ping.json",
                 "sparse.json",
                 "tagged.json",
+                "traceroute.cgnat.json",
+                "traceroute.exchange.json",
                 "traceroute.json"
             ]
         );

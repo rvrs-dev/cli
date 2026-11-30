@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "id": "cg9nat",
+  "tool": "Traceroute",
+  "target": "one.one.one.one",
+  "address": "1.1.1.1",
+  "family": "IPv4",
+  "startedAt": "2026-11-30T09:30:00Z",
+  "origin": {
+    "kind": "device",
+    "node": null,
+    "install": null,
+    "sourceAddress": "192.0.2.10",
+    "publicAddress": null
+  },
+  "outcome": "reached",
+  "summary": "4 hops · 10.2 ms",
+  "error": null,
+  "measured": [
+    {
+      "name": "hops",
+      "value": 4.0,
+      "unit": null
+    },
+    {
+      "name": "sent",
+      "value": 3.0,
+      "unit": null
+    },
+    {
+      "name": "received",
+      "value": 3.0,
+      "unit": null
+    },
+    {
+      "name": "loss",
+      "value": 0.0,
+      "unit": "%"
+    },
+    {
+      "name": "min",
+      "value": 10.0,
+      "unit": "ms"
+    },
+    {
+      "name": "avg",
+      "value": 10.2,
+      "unit": "ms"
+    },
+    {
+      "name": "max",
+      "value": 10.4,
+      "unit": "ms"
+    },
+    {
+      "name": "jitter",
+      "value": 0.3,
+      "unit": "ms"
+    },
+    {
+      "name": "p50",
+      "value": 10.2,
+      "unit": "ms"
+    },
+    {
+      "name": "p95",
+      "value": 10.4,
+      "unit": "ms"
+    }
+  ],
+  "hops": [
+    {
+      "ttl": 1,
+      "address": "192.168.1.1",
+      "hostname": null,
+      "asn": null,
+      "network": null,
+      "lossPercent": 0.0,
+      "avgMilliseconds": 1.0,
+      "minMilliseconds": 1.0,
+      "maxMilliseconds": 1.1,
+      "jitterMilliseconds": 0.1,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        1.0,
+        1.1,
+        1.0
+      ]
+    },
+    {
+      "ttl": 2,
+      "address": "100.64.0.1",
+      "hostname": null,
+      "asn": null,
+      "network": null,
+      "lossPercent": 0.0,
+      "avgMilliseconds": 8.2,
+      "minMilliseconds": 8.1,
+      "maxMilliseconds": 8.4,
+      "jitterMilliseconds": 0.3,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        8.2,
+        8.4,
+        8.1
+      ]
+    },
+    {
+      "ttl": 3,
+      "address": "198.51.100.1",
+      "hostname": "core1.example.net",
+      "asn": "AS64500",
+      "network": "Example Transit",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 9.1,
+      "minMilliseconds": 9.0,
+      "maxMilliseconds": 9.3,
+      "jitterMilliseconds": 0.3,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        9.0,
+        9.3,
+        9.1
+      ]
+    },
+    {
+      "ttl": 4,
+      "address": "1.1.1.1",
+      "hostname": "one.one.one.one",
+      "asn": "AS13335",
+      "network": "Cloudflare",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 10.2,
+      "minMilliseconds": 10.0,
+      "maxMilliseconds": 10.4,
+      "jitterMilliseconds": 0.3,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        10.2,
+        10.0,
+        10.4
+      ]
+    }
+  ],
+  "records": null,
+  "sources": null,
+  "probe": null,
+  "mtu": null,
+  "samples": [
+    10.2,
+    10.0,
+    10.4
+  ],
+  "interpretation": [
+    "Hop 2 answers from 100.64.0.1, in shared address space, which suggests carrier-grade NAT on this line."
+  ],
+  "sentence": "Reached 1.1.1.1 in 4 hops, 10.2 ms round trip."
+}

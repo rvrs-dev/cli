@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "id": "mt7tcp",
+  "tool": "MTR",
+  "target": "www.example.net",
+  "address": "203.0.113.80",
+  "family": "IPv4",
+  "startedAt": "2026-11-30T09:30:00Z",
+  "origin": {
+    "kind": "device",
+    "node": null,
+    "install": null,
+    "sourceAddress": "192.0.2.10",
+    "publicAddress": null,
+    "interface": "eth1"
+  },
+  "outcome": "reached",
+  "summary": "12 pkt · 0.0% loss · 12.5 ms avg · port 443 open",
+  "error": null,
+  "measured": [
+    {
+      "name": "hops",
+      "value": 3.0,
+      "unit": null
+    },
+    {
+      "name": "sent",
+      "value": 12.0,
+      "unit": null
+    },
+    {
+      "name": "received",
+      "value": 12.0,
+      "unit": null
+    },
+    {
+      "name": "loss",
+      "value": 0.0,
+      "unit": "%"
+    },
+    {
+      "name": "min",
+      "value": 12.0,
+      "unit": "ms"
+    },
+    {
+      "name": "avg",
+      "value": 12.5,
+      "unit": "ms"
+    },
+    {
+      "name": "max",
+      "value": 13.0,
+      "unit": "ms"
+    },
+    {
+      "name": "jitter",
+      "value": 1.0,
+      "unit": "ms"
+    },
+    {
+      "name": "p50",
+      "value": 12.5,
+      "unit": "ms"
+    },
+    {
+      "name": "p95",
+      "value": 13.0,
+      "unit": "ms"
+    },
+    {
+      "name": "connect",
+      "value": 11.3,
+      "unit": "ms"
+    },
+    {
+      "name": "mss",
+      "value": 1460.0,
+      "unit": "bytes"
+    }
+  ],
+  "hops": [
+    {
+      "ttl": 1,
+      "address": "192.0.2.1",
+      "hostname": null,
+      "asn": null,
+      "network": null,
+      "lossPercent": 0.0,
+      "avgMilliseconds": 1.0,
+      "minMilliseconds": 1.0,
+      "maxMilliseconds": 1.0,
+      "jitterMilliseconds": 0.0,
+      "sent": 12,
+      "received": 12,
+      "samples": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "ttl": 2,
+      "address": "198.51.100.1",
+      "hostname": "edge1.fra.example.net",
+      "asn": "AS64500",
+      "network": "Example Transit",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 4.0,
+      "minMilliseconds": 4.0,
+      "maxMilliseconds": 4.0,
+      "jitterMilliseconds": 0.0,
+      "sent": 12,
+      "received": 12,
+      "samples": [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0
+      ]
+    },
+    {
+      "ttl": 3,
+      "address": "203.0.113.80",
+      "hostname": "www.example.net",
+      "asn": "AS64501",
+      "network": "Example Net",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 12.5,
+      "minMilliseconds": 12.0,
+      "maxMilliseconds": 13.0,
+      "jitterMilliseconds": 1.0,
+      "sent": 12,
+      "received": 12,
+      "samples": [
+        13.0,
+        12.0,
+        13.0,
+        12.0,
+        13.0,
+        12.0,
+        13.0,
+        12.0,
+        13.0,
+        12.0,
+        13.0,
+        12.0
+      ]
+    }
+  ],
+  "records": null,
+  "sources": null,
+  "probe": {
+    "protocol": "tcp",
+    "port": 443,
+    "state": "open",
+    "tos": 184
+  },
+  "mtu": null,
+  "samples": [
+    13.0,
+    12.0,
+    13.0,
+    12.0,
+    13.0,
+    12.0,
+    13.0,
+    12.0,
+    13.0,
+    12.0,
+    13.0,
+    12.0
+  ],
+  "interpretation": [
+    "Stable. No loss over 12 packets. p95 13.0 ms, jitter 1.0 ms."
+  ],
+  "sentence": "12 packets to 203.0.113.80 port 443, 0.0% loss, 12.5 ms average. Stable."
+}

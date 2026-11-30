@@ -1,6 +1,6 @@
 # The run report
 
-`run-report.schema.json` is the shape of one run as data: what `rvrs <tool> --json` prints, what `rvrs show <id> --json` prints later, and what an account stores. It is JSON Schema 2020-12. `fixtures/` holds a report per tool with documentation addresses in place of this device's, plus `iperf3.json`, which the iOS app makes, `sparse.json`, a report from an origin that measured little, and `tagged.json`, a node's MTR with its tags and location.
+`run-report.schema.json` is the shape of one run as data: what `rvrs <tool> --json` prints, what `rvrs show <id> --json` prints later, and what an account stores. It is JSON Schema 2020-12. `fixtures/` holds a report per tool with documentation addresses in place of this device's, plus `iperf3.json`, which the iOS app makes, `sparse.json`, a report from an origin that measured little, `tagged.json`, a node's MTR with its tags and location, `traceroute.exchange.json`, a path through an internet exchange, `traceroute.cgnat.json`, a line behind shared address space, `mtr.responders.json`, an MTR whose hop changed responder, and `mtr.tcp.json`, an MTR to a TCP port. `responder-changes.json` holds the cases of the rule for responder changes, and `exchanges/` the list of internet exchanges the API serves.
 
 ## Rules
 
@@ -22,6 +22,8 @@ Every surface shows a run it didn't make from the report alone. The CLI does it 
 - A DNS lookup shows `records`, the reference answer, and `sources` with each one's status, time and addresses.
 - BGP, iperf3 and any tool a reader doesn't know show the status line, the figures and the interpretation.
 - Tags and location are the origin's. A reader shows them where that helps, such as a column for a tag or the place beside a node's name, and never requires them. A run without them is whole. A reader that can't read the shape it finds leaves them out and shows the run. A precision it doesn't know is read as `city`.
+- A hop's `exchange` names the internet exchange its address is on, and a reader groups the hop under it, apart from the networks around it. A responder with an exchange of its own names it beside that responder.
+- `responders` lists every address that answered at a hop. A reader shows the hop by its `address` and lists the rest where it shows a hop's details. `changes` are a hop's responder changes, which a reader states as they are: another address answered from that round on. A reader never works them out again from samples, and never calls them a route change.
 - Not in a report today: the DNS delegation path, a BGP lookup's paths, prefixes and history, and iperf3's intervals. Running the tool again on this device brings them.
 
 ## What points to a home
@@ -30,8 +32,9 @@ A run from a node on someone's line says where that line is, in two parts. Every
 
 The private network the run started in. A share shows it unless the person sharing turns Private Networks off, since the first hops are where a line's trouble often is.
 
-- `origin.sourceAddress` when it is a private or link-local address.
-- The address and hostname of each hop of the line's own network: every hop at a private or link-local address before the first hop that answered from anywhere else. That is the home's router, at `192.168.1.1` under a name someone gave it, and whatever sits between it and the provider. Shared address space (100.64.0.0/10) is the provider's, and a private address further along the path is inside a provider. Both stay in every share.
+- `origin.sourceAddress` when it is a private, link-local or shared (100.64.0.0/10) address.
+- The address and hostname of each hop of the line's own network: every hop at a private, link-local or shared address before the first hop that answered from anywhere else. That is the home's router, at `192.168.1.1` under a name someone gave it, and whatever sits between it and the provider, a carrier-grade NAT included. A private or shared address further along the path is inside a provider and stays in every share.
+- The same addresses where `responders` and `changes` name them, and `origin.interface`.
 - The `server` of a DNS source of the kind `device` when it is a private or link-local address: the resolver is the line's own router.
 
 The line's public address, and what gives it away. A share leaves it out unless the person sharing keeps it in.
@@ -42,7 +45,25 @@ The line's public address, and what gives it away. A share leaves it out unless 
 
 A hop that is left out stays, with its figures, so the path keeps its length. Everything else in a report is about the path and the target. A location, when a report carries one, belongs to the same list, and is never more precise than a person set it.
 
-Two things the rule can't see, which whoever shares a run decides about: a node's name and its tags are the workspace's own words and can name a customer, and a sentence the maker wrote (`summary`, `error`, `interpretation`) may name an address.
+A share also takes what it left out of the sentences the maker wrote (`summary`, `error`, `interpretation`, `sentence`): each address and hostname it cut reads `(left out)` there, as an agent reading through the MCP server sees it.
+
+One thing the rule can't see, which whoever shares a run decides about: a node's name and its tags are the workspace's own words and can name a customer.
+
+## Responders and responder changes
+
+A hop has more than one responder when the path splits there or changes during a run. The CLI and the app find a hop's responder changes by one rule, and `responder-changes.json` holds them to it.
+
+- A hop's replies are read in round order. A lost probe is skipped.
+- The first address to answer 5 times in a row is the hop's responder. Nothing is recorded for it.
+- A responder change: another address answers 5 times in a row, and the hop wasn't balancing when that run of replies began. Its `round` is the run's first, counted from the run's first round, 1-based.
+- Balancing: among the hop's last 20 replies before the run began, no address had 70% or more. A hop with fewer than 20 replies before it is judged on what it has.
+- A long run that drops its oldest rounds keeps what it found in them, so a change keeps its round and isn't found twice. A report keeps the newest 50.
+
+A balancing router and a route change both make a responder change, and probes without a fixed flow can't tell them apart, so a reader states the change and never calls it a route change. ttl, which this rule comes from, judges balancing over a hop's whole history, which hides a change back to an earlier responder.
+
+## Internet exchanges
+
+`exchanges/exchanges.schema.json` is the list of internet exchanges the rvrs API serves at `GET /v1/exchanges`: each exchange's PeeringDB id, name, city, country and peering LAN prefixes, read from PeeringDB once a day. A device reads the list at most once a day and matches a hop's address against it, the longest prefix that holds the address, so no address leaves the device for it. The API fills `exchange` into the hops and responders of every run it stores that lack it, so a run from a node or an older version carries it too.
 
 ## Tags and location
 
@@ -55,7 +76,7 @@ Two things the rule can't see, which whoever shares a run decides about: a node'
 
 ## Where it is checked
 
-`cargo test` checks that every field of a report and of each fixture is one the schema names, that each fixture is read and written back unchanged, and that each becomes a run every look can draw. `traceroute.json`, `mtr.json` and `bgp.json` are the reports of runs the tests build, so they can't drift (`RVRS_WRITE_FIXTURES=1 cargo test` rewrites them). The iOS app's tests read copies of the same files. The rvrs API reads the same fixtures against its own copy of the shape.
+`cargo test` checks that every field of a report and of each fixture is one the schema names, that the rule for responder changes finds what `responder-changes.json` says, that each fixture is read and written back unchanged, and that each becomes a run every look can draw. `traceroute.json`, `mtr.json` and `bgp.json` are the reports of runs the tests build, so they can't drift (`RVRS_WRITE_FIXTURES=1 cargo test` rewrites them). The iOS app's tests read copies of the same files. The rvrs API reads the same fixtures against its own copy of the shape.
 
 ## The node protocol
 
