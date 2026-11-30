@@ -244,6 +244,52 @@ pub fn encode_name(name: &str) -> Vec<u8> {
 struct Reader<'a> {
     bytes: &'a [u8],
     cursor: usize,
+    presentation: Presentation,
+}
+
+/// A label as text. dig writes a byte outside printable ASCII as `\DDD` and puts a backslash
+/// before the characters that mean something in a zone file (RFC 1035, section 5.1). The
+/// screens read a label as UTF-8, and the terminal's guard escapes what a terminal would act on.
+fn label_text(label: &[u8], presentation: Presentation) -> String {
+    match presentation {
+        Presentation::App => String::from_utf8_lossy(label).into_owned(),
+        Presentation::Dig => {
+            let mut out = String::with_capacity(label.len());
+            for &byte in label {
+                match byte {
+                    b'.' | b'\\' | b'"' | b'(' | b')' | b';' | b'@' | b'$' => {
+                        out.push('\\');
+                        out.push(char::from(byte));
+                    }
+                    0x21..=0x7E => out.push(char::from(byte)),
+                    _ => out.push_str(&format!("\\{byte:03}")),
+                }
+            }
+            out
+        }
+    }
+}
+
+/// A character string (a TXT string, a CAA value, an ALPN id) as it goes between quotes: dig
+/// writes `\"`, `\\` and `\DDD` for a byte outside printable ASCII. The screens read it as UTF-8.
+fn quoted_text(bytes: &[u8], presentation: Presentation) -> String {
+    match presentation {
+        Presentation::App => String::from_utf8_lossy(bytes).into_owned(),
+        Presentation::Dig => {
+            let mut out = String::with_capacity(bytes.len());
+            for &byte in bytes {
+                match byte {
+                    b'"' | b'\\' => {
+                        out.push('\\');
+                        out.push(char::from(byte));
+                    }
+                    0x20..=0x7E => out.push(char::from(byte)),
+                    _ => out.push_str(&format!("\\{byte:03}")),
+                }
+            }
+            out
+        }
+    }
 }
 
 impl Reader<'_> {
@@ -310,7 +356,7 @@ impl Reader<'_> {
                 .bytes
                 .get(position..position + length)
                 .ok_or(MessageError::Truncated)?;
-            labels.push(String::from_utf8_lossy(label).into_owned());
+            labels.push(label_text(label, self.presentation));
             position += length;
         }
         Ok(labels.join("."))
@@ -318,7 +364,11 @@ impl Reader<'_> {
 }
 
 pub fn parse(bytes: &[u8], presentation: Presentation) -> Result<Response, MessageError> {
-    let mut reader = Reader { bytes, cursor: 0 };
+    let mut reader = Reader {
+        bytes,
+        cursor: 0,
+        presentation,
+    };
     let id = reader.u16()?;
     let flags = reader.u16()?;
     let counts = [reader.u16()?, reader.u16()?, reader.u16()?, reader.u16()?];
@@ -398,6 +448,7 @@ fn value_of(
     let mut reader = Reader {
         bytes,
         cursor: start,
+        presentation,
     };
     let dig = presentation == Presentation::Dig;
     let data = &bytes[start..end];
@@ -416,12 +467,7 @@ fn value_of(
                 while reader.cursor < end {
                     let count = usize::from(reader.u8()?);
                     let slice = &bytes[reader.cursor..(reader.cursor + count).min(end)];
-                    let text = String::from_utf8_lossy(slice);
-                    strings.push(if dig {
-                        text.replace('\\', "\\\\").replace('"', "\\\"")
-                    } else {
-                        text.into_owned()
-                    });
+                    strings.push(quoted_text(slice, presentation));
                     reader.cursor += count;
                 }
                 strings
@@ -502,8 +548,8 @@ fn value_of(
                 let flags = reader.u8()?;
                 let tag_length = usize::from(reader.u8()?);
                 let tag_end = (reader.cursor + tag_length).min(end);
-                let tag = String::from_utf8_lossy(&bytes[reader.cursor..tag_end]).into_owned();
-                let value = String::from_utf8_lossy(&bytes[tag_end..end]).into_owned();
+                let tag = quoted_text(&bytes[reader.cursor..tag_end], presentation);
+                let value = quoted_text(&bytes[tag_end..end], presentation);
                 format!("{flags} {tag} \"{value}\"")
             }
             types::SVCB | types::HTTPS => {
@@ -847,6 +893,39 @@ pub(crate) mod tests {
         assert_eq!(
             one(types::CAA, &caa, Presentation::App),
             "0 issue \"letsencrypt.org\""
+        );
+    }
+
+    #[test]
+    fn dig_writes_bytes_a_terminal_would_act_on_as_dig_does() {
+        let txt = [
+            &[12u8][..],
+            b"\x1b]52;c;aGk=\x07",
+            &[5],
+            b"caf\xc3\xa9",
+            &[5],
+            b"a\"b\\c",
+        ]
+        .concat();
+        assert_eq!(
+            one(types::TXT, &txt, Presentation::Dig),
+            "\"\\027]52;c;aGk=\\007\" \"caf\\195\\169\" \"a\\\"b\\\\c\""
+        );
+        // The screens read the string as UTF-8. The terminal's guard escapes the rest.
+        assert_eq!(
+            one(types::TXT, &txt, Presentation::App),
+            "\"\x1b]52;c;aGk=\x07\" \"caf\u{e9}\" \"a\"b\\c\""
+        );
+        let caa = [&[0u8, 5][..], b"issue", b"ca\x1b[2J.example"].concat();
+        assert_eq!(
+            one(types::CAA, &caa, Presentation::Dig),
+            "0 issue \"ca\\027[2J.example\""
+        );
+        let mut mx = vec![0, 10];
+        mx.extend(name_data("mail\x1b.example.com"));
+        assert_eq!(
+            one(types::MX, &mx, Presentation::Dig),
+            "10 mail\\027.example.com."
         );
     }
 

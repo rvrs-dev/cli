@@ -411,7 +411,7 @@ fn ask(args: &DigArgs) -> ExitCode {
         Err(message) => return crate::fail(&message),
     };
     let asked = args.type_code.unwrap_or(types::A);
-    let mut stdout = std::io::stdout().lock();
+    let mut stdout = crate::out::stdout();
     if args.shown.cmd && !args.short {
         for line in command_lines(args) {
             let _ = writeln!(stdout, "{line}");
@@ -629,7 +629,7 @@ fn when() -> String {
 /// `+trace`: from the root down, one server per zone, each answer with where it came from.
 fn trace_question(args: &DigArgs) -> ExitCode {
     let asked = args.type_code.unwrap_or(types::A);
-    let mut stdout = std::io::stdout().lock();
+    let mut stdout = crate::out::stdout();
     if args.shown.cmd {
         for line in command_lines(args) {
             let _ = writeln!(stdout, "{line}");

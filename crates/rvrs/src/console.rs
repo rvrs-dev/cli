@@ -466,7 +466,10 @@ pub fn open(target: Option<String>) -> ExitCode {
     let outcome = (|| -> std::io::Result<()> {
         while !app.quit {
             app.tick();
-            terminal.draw(|frame| app.draw(frame))?;
+            terminal.draw(|frame| {
+                app.draw(frame);
+                crate::out::clean_buffer(frame.buffer_mut());
+            })?;
             if event::poll(Duration::from_millis(60))? {
                 if let Event::Key(key) = event::read()? {
                     if key.kind != KeyEventKind::Release {
@@ -5186,6 +5189,7 @@ fn copy_to_clipboard(text: &str) {
             }
         }
     }
+    // Past the guard: the clipboard write is rvrs's own, with the text in base64.
     let mut stdout = std::io::stdout().lock();
     let _ = write!(stdout, "\x1b]52;c;{}\x07", base64(text.as_bytes()));
     let _ = stdout.flush();
@@ -5238,7 +5242,12 @@ mod tests {
 
     fn screen(app: &mut App, columns: u16, rows: u16) -> Vec<String> {
         let mut terminal = Terminal::new(TestBackend::new(columns, rows)).unwrap();
-        terminal.draw(|frame| app.draw(frame)).unwrap();
+        terminal
+            .draw(|frame| {
+                app.draw(frame);
+                crate::out::clean_buffer(frame.buffer_mut());
+            })
+            .unwrap();
         let buffer = terminal.backend().buffer().clone();
         (0..rows)
             .map(|y| {
@@ -5254,7 +5263,12 @@ mod tests {
     /// The color of each cell where `text` first shows on screen, top to bottom.
     fn colors_of(app: &mut App, columns: u16, rows: u16, text: &str) -> Vec<Color> {
         let mut terminal = Terminal::new(TestBackend::new(columns, rows)).unwrap();
-        terminal.draw(|frame| app.draw(frame)).unwrap();
+        terminal
+            .draw(|frame| {
+                app.draw(frame);
+                crate::out::clean_buffer(frame.buffer_mut());
+            })
+            .unwrap();
         let buffer = terminal.backend().buffer().clone();
         let characters: Vec<String> = text.chars().map(String::from).collect();
         let length = characters.len() as u16;

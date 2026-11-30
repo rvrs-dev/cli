@@ -631,7 +631,7 @@ fn update_checkout(
     match built {
         Ok(output) if output.status.success() => {}
         Ok(output) => {
-            let _ = std::io::stderr().write_all(&output.stderr);
+            let _ = crate::out::Guarded::new(std::io::stderr()).write_all(&output.stderr);
             return fail(
                 "The build failed, so the rvrs you have is unchanged. cargo's output is above.",
             );

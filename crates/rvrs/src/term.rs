@@ -58,7 +58,8 @@ pub struct LiveRegion {
 
 impl LiveRegion {
     pub fn start() -> Self {
-        print!("\x1b[?25l");
+        // Past the guard: the cursor codes are rvrs's own.
+        let _ = std::io::stdout().write_all(b"\x1b[?25l");
         Self { drawn: 0 }
     }
 
@@ -77,11 +78,12 @@ impl LiveRegion {
         }
         out.push('\r');
         for line in visible {
-            out.push_str(line);
+            out.push_str(&crate::out::guard(line));
             out.push_str("\x1b[K\n");
         }
         out.push_str("\x1b[J");
         self.drawn = visible.len();
+        // Past the guard: each line was guarded above, and the cursor codes are rvrs's own.
         let mut stdout = std::io::stdout().lock();
         let _ = stdout.write_all(out.as_bytes());
         let _ = stdout.flush();
@@ -98,11 +100,12 @@ impl LiveRegion {
         }
         out.push('\r');
         for line in lines {
-            out.push_str(line);
+            out.push_str(&crate::out::guard(line));
             out.push_str("\x1b[K\n");
         }
         out.push_str("\x1b[J");
         self.drawn = 0;
+        // Past the guard: each line was guarded above, and the cursor codes are rvrs's own.
         let mut stdout = std::io::stdout().lock();
         let _ = stdout.write_all(out.as_bytes());
         let _ = stdout.flush();
@@ -114,7 +117,9 @@ impl LiveRegion {
 
 impl Drop for LiveRegion {
     fn drop(&mut self) {
-        print!("\x1b[?25h");
-        let _ = std::io::stdout().flush();
+        // Past the guard: the cursor codes are rvrs's own.
+        let mut stdout = std::io::stdout();
+        let _ = stdout.write_all(b"\x1b[?25h");
+        let _ = stdout.flush();
     }
 }
