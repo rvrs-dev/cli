@@ -1,0 +1,361 @@
+{
+  "name": "a run without a path",
+  "description": "A ping against a traceroute. Either run without a path gives none.",
+  "reports": [
+    {
+      "schema": 1,
+      "id": "tr4c3a",
+      "tool": "Traceroute",
+      "target": "one.one.one.one",
+      "address": "1.1.1.1",
+      "family": "IPv4",
+      "startedAt": "2026-11-15T09:30:00Z",
+      "origin": {
+        "kind": "device",
+        "node": null,
+        "install": null,
+        "sourceAddress": "192.0.2.10",
+        "publicAddress": null
+      },
+      "outcome": "reached",
+      "summary": "3 hops · 12.5 ms",
+      "error": null,
+      "measured": [
+        {
+          "name": "hops",
+          "value": 3,
+          "unit": null
+        },
+        {
+          "name": "sent",
+          "value": 2,
+          "unit": null
+        },
+        {
+          "name": "received",
+          "value": 2,
+          "unit": null
+        },
+        {
+          "name": "loss",
+          "value": 0,
+          "unit": "%"
+        },
+        {
+          "name": "min",
+          "value": 12,
+          "unit": "ms"
+        },
+        {
+          "name": "avg",
+          "value": 12.5,
+          "unit": "ms"
+        },
+        {
+          "name": "max",
+          "value": 13,
+          "unit": "ms"
+        },
+        {
+          "name": "jitter",
+          "value": 1,
+          "unit": "ms"
+        },
+        {
+          "name": "p50",
+          "value": 12,
+          "unit": "ms"
+        },
+        {
+          "name": "p95",
+          "value": 13,
+          "unit": "ms"
+        }
+      ],
+      "hops": [
+        {
+          "ttl": 1,
+          "address": "192.168.1.1",
+          "hostname": null,
+          "asn": null,
+          "network": null,
+          "lossPercent": 0,
+          "avgMilliseconds": 1.5,
+          "minMilliseconds": 1,
+          "maxMilliseconds": 2,
+          "jitterMilliseconds": 1,
+          "sent": 2,
+          "received": 2,
+          "samples": [
+            1,
+            2
+          ]
+        },
+        {
+          "ttl": 2,
+          "address": null,
+          "hostname": null,
+          "asn": null,
+          "network": null,
+          "lossPercent": 100,
+          "avgMilliseconds": null,
+          "minMilliseconds": null,
+          "maxMilliseconds": null,
+          "jitterMilliseconds": null,
+          "sent": 2,
+          "received": 0,
+          "samples": [
+            null,
+            null
+          ]
+        },
+        {
+          "ttl": 3,
+          "address": "1.1.1.1",
+          "hostname": null,
+          "asn": null,
+          "network": null,
+          "lossPercent": 0,
+          "avgMilliseconds": 12.5,
+          "minMilliseconds": 12,
+          "maxMilliseconds": 13,
+          "jitterMilliseconds": 1,
+          "sent": 2,
+          "received": 2,
+          "samples": [
+            12,
+            13
+          ]
+        }
+      ],
+      "records": null,
+      "sources": null,
+      "probe": null,
+      "mtu": null,
+      "samples": [
+        12,
+        13
+      ],
+      "interpretation": [],
+      "sentence": "Reached 1.1.1.1 in 3 hops, 12.5 ms round trip."
+    },
+    {
+      "schema": 1,
+      "id": "a4pxuy",
+      "tool": "Ping",
+      "target": "example.com",
+      "address": "104.20.23.154",
+      "family": "IPv4",
+      "startedAt": "2026-11-21T19:12:55Z",
+      "origin": {
+        "kind": "device",
+        "node": null,
+        "install": null,
+        "sourceAddress": "192.0.2.10",
+        "publicAddress": "203.0.113.7"
+      },
+      "outcome": "reached",
+      "summary": "5 pkt · 0.0% loss · 12.0 ms avg",
+      "error": null,
+      "measured": [
+        {
+          "name": "sent",
+          "value": 5,
+          "unit": null
+        },
+        {
+          "name": "received",
+          "value": 5,
+          "unit": null
+        },
+        {
+          "name": "loss",
+          "value": 0,
+          "unit": "%"
+        },
+        {
+          "name": "min",
+          "value": 11.1,
+          "unit": "ms"
+        },
+        {
+          "name": "avg",
+          "value": 12,
+          "unit": "ms"
+        },
+        {
+          "name": "max",
+          "value": 12.9,
+          "unit": "ms"
+        },
+        {
+          "name": "jitter",
+          "value": 1.2,
+          "unit": "ms"
+        },
+        {
+          "name": "p50",
+          "value": 11.9,
+          "unit": "ms"
+        },
+        {
+          "name": "p95",
+          "value": 12.9,
+          "unit": "ms"
+        }
+      ],
+      "hops": null,
+      "records": null,
+      "sources": null,
+      "probe": null,
+      "mtu": null,
+      "samples": [
+        11.9,
+        12.4,
+        11.1,
+        12.9,
+        11.5
+      ],
+      "interpretation": [],
+      "sentence": "5 packets to 104.20.23.154, 0.0% loss, 12.0 ms average."
+    }
+  ],
+  "expected": {
+    "names": [
+      "traceroute one.one.one.one",
+      "ping example.com"
+    ],
+    "figures": [
+      {
+        "name": "loss",
+        "cells": [
+          {
+            "text": "0.0%",
+            "delta": null
+          },
+          {
+            "text": "0.0%",
+            "delta": null
+          }
+        ]
+      },
+      {
+        "name": "min",
+        "cells": [
+          {
+            "text": "12.0 ms",
+            "delta": null
+          },
+          {
+            "text": "11.1 ms",
+            "delta": "−0.9 ms"
+          }
+        ]
+      },
+      {
+        "name": "avg",
+        "cells": [
+          {
+            "text": "12.5 ms",
+            "delta": null
+          },
+          {
+            "text": "12.0 ms",
+            "delta": "−0.5 ms"
+          }
+        ]
+      },
+      {
+        "name": "max",
+        "cells": [
+          {
+            "text": "13.0 ms",
+            "delta": null
+          },
+          {
+            "text": "12.9 ms",
+            "delta": "−0.1 ms"
+          }
+        ]
+      },
+      {
+        "name": "jitter",
+        "cells": [
+          {
+            "text": "1.0 ms",
+            "delta": null
+          },
+          {
+            "text": "1.2 ms",
+            "delta": "+0.2 ms"
+          }
+        ]
+      },
+      {
+        "name": "p50",
+        "cells": [
+          {
+            "text": "12.0 ms",
+            "delta": null
+          },
+          {
+            "text": "11.9 ms",
+            "delta": "−0.1 ms"
+          }
+        ]
+      },
+      {
+        "name": "p95",
+        "cells": [
+          {
+            "text": "13.0 ms",
+            "delta": null
+          },
+          {
+            "text": "12.9 ms",
+            "delta": "−0.1 ms"
+          }
+        ]
+      },
+      {
+        "name": "hops",
+        "cells": [
+          {
+            "text": "3",
+            "delta": null
+          },
+          null
+        ]
+      },
+      {
+        "name": "sent",
+        "cells": [
+          {
+            "text": "2",
+            "delta": null
+          },
+          {
+            "text": "5",
+            "delta": "+3"
+          }
+        ]
+      },
+      {
+        "name": "received",
+        "cells": [
+          {
+            "text": "2",
+            "delta": null
+          },
+          {
+            "text": "5",
+            "delta": "+3"
+          }
+        ]
+      }
+    ],
+    "pathChanges": [
+      "none"
+    ]
+  }
+}

@@ -249,8 +249,7 @@ fn lines(
     )];
     out.push(String::new());
     for (index, ((run, report), origin)) in runs.iter().zip(reports).zip(origins).enumerate() {
-        let mut facts = vec![report.tool.clone(), report.target.clone()];
-        facts.extend(compare::probe_words(report));
+        let mut facts = vec![compare::name(report)];
         facts.push(origin.clone());
         facts.push(
             rvrs_core::format::iso8601(run.started_at)

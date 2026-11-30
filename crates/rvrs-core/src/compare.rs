@@ -187,6 +187,19 @@ pub fn probe_words(report: &Report) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" \u{00B7} "))
 }
 
+/// A run's name in a comparison, as the web writes it: the tool and the target, then how the
+/// probes went where that isn't ICMP echo with a TOS byte of 0. "MTR www.example.net · TCP 443".
+pub fn name(report: &Report) -> String {
+    let tool = match report.tool.as_str() {
+        "Traceroute" => "traceroute".to_string(),
+        "Ping" => "ping".to_string(),
+        other => other.to_string(),
+    };
+    let mut parts = vec![format!("{tool} {}", report.target)];
+    parts.extend(probe_words(report));
+    parts.join(" \u{00B7} ")
+}
+
 /// What the runs don't share, in the words of MCP's `compare_runs` and in its order, with `probe`
 /// after them: the protocol, port or TOS byte the probes had.
 pub fn differs(reports: &[Report], origins: &[String]) -> Vec<&'static str> {
@@ -303,6 +316,48 @@ mod tests {
             lower[1].values[1].as_ref().unwrap().delta.as_deref(),
             Some("\u{2212}1.5 ms")
         );
+    }
+
+    /// The cases in `schema/compare/`, a copy of the web app's `packages/run-view/fixtures/compare`:
+    /// the CLI and the web give the same figures, names and path changes.
+    #[test]
+    fn the_web_and_the_cli_compare_alike() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema/compare");
+        let mut names: Vec<_> = std::fs::read_dir(&folder)
+            .unwrap()
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .filter(|name| name.ends_with(".json"))
+            .collect();
+        names.sort();
+        assert!(names.len() >= 6);
+        for file in names {
+            let case: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(folder.join(&file)).unwrap()).unwrap();
+            let reports: Vec<Report> = serde_json::from_value(case["reports"].clone()).unwrap();
+            let expected = &case["expected"];
+            let named: Vec<String> = reports.iter().map(name).collect();
+            assert_eq!(serde_json::json!(named), expected["names"], "{file}");
+            let rows: Vec<serde_json::Value> = figures(&reports)
+                .into_iter()
+                .map(|row| serde_json::json!({ "name": row.name, "cells": row.values }))
+                .collect();
+            assert_eq!(serde_json::json!(rows), expected["figures"], "{file}");
+            let changes: Vec<serde_json::Value> = reports
+                .iter()
+                .skip(1)
+                .map(|report| {
+                    match path_change(reports[0].hops.as_deref(), report.hops.as_deref()) {
+                        None => serde_json::json!("none"),
+                        Some(at) => serde_json::json!(at),
+                    }
+                })
+                .collect();
+            assert_eq!(
+                serde_json::json!(changes),
+                expected["pathChanges"],
+                "{file}"
+            );
+        }
     }
 
     #[test]

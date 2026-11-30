@@ -1,0 +1,196 @@
+{
+  "name": "figures side by side",
+  "description": "Three pings. Each figure any run measured is a row, and a cell carries its distance from the baseline when it shows at the figure’s precision.",
+  "reports": [
+    {
+      "schema": 1,
+      "id": "p1",
+      "tool": "Ping",
+      "target": "example.com",
+      "address": "104.20.23.154",
+      "family": "IPv4",
+      "startedAt": "2026-11-21T19:12:55Z",
+      "origin": {
+        "kind": "device",
+        "node": null,
+        "install": null,
+        "sourceAddress": "192.0.2.10",
+        "publicAddress": "203.0.113.7"
+      },
+      "outcome": "reached",
+      "summary": "5 pkt · 0.0% loss · 12.0 ms avg",
+      "error": null,
+      "measured": [
+        {
+          "name": "avg",
+          "value": 12.34,
+          "unit": "ms"
+        },
+        {
+          "name": "loss",
+          "value": 0,
+          "unit": "%"
+        }
+      ],
+      "hops": null,
+      "records": null,
+      "sources": null,
+      "probe": null,
+      "mtu": null,
+      "samples": [
+        11.9,
+        12.4,
+        11.1,
+        12.9,
+        11.5
+      ],
+      "interpretation": [],
+      "sentence": "5 packets to 104.20.23.154, 0.0% loss, 12.0 ms average."
+    },
+    {
+      "schema": 1,
+      "id": "p2",
+      "tool": "Ping",
+      "target": "example.com",
+      "address": "104.20.23.154",
+      "family": "IPv4",
+      "startedAt": "2026-11-21T19:12:55Z",
+      "origin": {
+        "kind": "device",
+        "node": null,
+        "install": null,
+        "sourceAddress": "192.0.2.10",
+        "publicAddress": "203.0.113.7"
+      },
+      "outcome": "reached",
+      "summary": "5 pkt · 0.0% loss · 12.0 ms avg",
+      "error": null,
+      "measured": [
+        {
+          "name": "avg",
+          "value": 15.04,
+          "unit": "ms"
+        },
+        {
+          "name": "loss",
+          "value": 2.5,
+          "unit": "%"
+        },
+        {
+          "name": "p95",
+          "value": 30,
+          "unit": "ms"
+        }
+      ],
+      "hops": null,
+      "records": null,
+      "sources": null,
+      "probe": null,
+      "mtu": null,
+      "samples": [
+        11.9,
+        12.4,
+        11.1,
+        12.9,
+        11.5
+      ],
+      "interpretation": [],
+      "sentence": "5 packets to 104.20.23.154, 0.0% loss, 12.0 ms average."
+    },
+    {
+      "schema": 1,
+      "id": "p3",
+      "tool": "Ping",
+      "target": "example.com",
+      "address": "104.20.23.154",
+      "family": "IPv4",
+      "startedAt": "2026-11-21T19:12:55Z",
+      "origin": {
+        "kind": "device",
+        "node": null,
+        "install": null,
+        "sourceAddress": "192.0.2.10",
+        "publicAddress": "203.0.113.7"
+      },
+      "outcome": "reached",
+      "summary": "5 pkt · 0.0% loss · 12.0 ms avg",
+      "error": null,
+      "measured": [
+        {
+          "name": "avg",
+          "value": 12.31,
+          "unit": "ms"
+        }
+      ],
+      "hops": null,
+      "records": null,
+      "sources": null,
+      "probe": null,
+      "mtu": null,
+      "samples": [
+        11.9,
+        12.4,
+        11.1,
+        12.9,
+        11.5
+      ],
+      "interpretation": [],
+      "sentence": "5 packets to 104.20.23.154, 0.0% loss, 12.0 ms average."
+    }
+  ],
+  "expected": {
+    "names": [
+      "ping example.com",
+      "ping example.com",
+      "ping example.com"
+    ],
+    "figures": [
+      {
+        "name": "loss",
+        "cells": [
+          {
+            "text": "0.0%",
+            "delta": null
+          },
+          {
+            "text": "2.5%",
+            "delta": "+2.5%"
+          },
+          null
+        ]
+      },
+      {
+        "name": "avg",
+        "cells": [
+          {
+            "text": "12.3 ms",
+            "delta": null
+          },
+          {
+            "text": "15.0 ms",
+            "delta": "+2.7 ms"
+          },
+          {
+            "text": "12.3 ms",
+            "delta": null
+          }
+        ]
+      },
+      {
+        "name": "p95",
+        "cells": [
+          null,
+          {
+            "text": "30.0 ms",
+            "delta": null
+          },
+          null
+        ]
+      }
+    ],
+    "pathChanges": [
+      "none",
+      "none"
+    ]
+  }
+}
