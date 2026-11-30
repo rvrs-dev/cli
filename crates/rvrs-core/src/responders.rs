@@ -46,6 +46,11 @@ pub struct Detector {
     recent: VecDeque<IpAddr>,
     #[serde(default)]
     changes: Vec<Change>,
+    /// Replies per address over every reply read, in the order addresses first answered. A long
+    /// MTR keeps these for the rounds it drops, so a hop's responders count the whole run, as the
+    /// app counts them.
+    #[serde(default)]
+    counts: Vec<(IpAddr, u32)>,
 }
 
 impl Detector {
@@ -61,6 +66,10 @@ impl Detector {
             }
         };
         self.streak = Some((address, count, began));
+        match self.counts.iter_mut().find(|(seen, _)| *seen == address) {
+            Some((_, replies)) => *replies += 1,
+            None => self.counts.push((address, 1)),
+        }
         self.recent.push_back(address);
         if self.recent.len() > RECENT {
             self.recent.pop_front();
@@ -86,6 +95,11 @@ impl Detector {
     /// The changes found, oldest first.
     pub fn changes(&self) -> &[Change] {
         &self.changes
+    }
+
+    /// Replies per address over every reply read, in the order addresses first answered.
+    pub fn counts(&self) -> &[(IpAddr, u32)] {
+        &self.counts
     }
 }
 
