@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use crate::asn::{self, Cache, Lookup};
 use crate::bgp::{self, BgpEvent};
 use crate::dns::{self, DnsEvent};
-use crate::engine::{self, Event, MtrOptions, Options, PingOptions};
+use crate::engine::{self, Event, MtrOptions, Options, PingOptions, SendOptions};
 use crate::exchanges::{self, Table};
 use crate::model::{Network, Run, Tool};
 use crate::resolve;
@@ -69,6 +69,7 @@ pub struct Session {
     pending_lookups: usize,
     /// The internet exchanges to match hosts against, once the list has been read.
     exchanges: Option<Table>,
+    send: SendOptions,
 }
 
 impl Session {
@@ -82,7 +83,8 @@ impl Session {
             options.queries,
             options.max_ttl,
         );
-        Self::launch(run, lookups, move |destination, events, stop| {
+        let send = options.send.clone();
+        Self::launch(run, lookups, send, move |destination, events, stop| {
             engine::run(destination, options, events, stop)
         })
     }
@@ -104,8 +106,25 @@ impl Session {
             options.max_ttl,
         );
         run.tcp = Some(crate::tcp::TcpProbe::new(port));
-        Self::launch(run, lookups, move |destination, events, stop| {
+        let send = options.send.clone();
+        Self::launch(run, lookups, send, move |destination, events, stop| {
             crate::tcp::trace(destination, port, options, events, stop)
+        })
+    }
+
+    /// Starts an MTR that probes with TCP toward `port`.
+    pub fn start_tcp_mtr(
+        target: &str,
+        family: FamilyChoice,
+        options: MtrOptions,
+        port: u16,
+        lookups: Lookups,
+    ) -> Self {
+        let mut run = Run::new(Tool::Mtr, target, family, 0, options.max_ttl);
+        run.tcp = Some(crate::tcp::TcpProbe::new(port));
+        let send = options.send.clone();
+        Self::launch(run, lookups, send, move |destination, events, stop| {
+            crate::tcp::mtr(destination, port, options, events, stop)
         })
     }
 
@@ -117,7 +136,8 @@ impl Session {
         lookups: Lookups,
     ) -> Self {
         let run = Run::new(Tool::Ping, target, family, 1, options.ttl);
-        Self::launch(run, lookups, move |destination, events, stop| {
+        let send = options.send.clone();
+        Self::launch(run, lookups, send, move |destination, events, stop| {
             engine::ping(destination, options, events, stop)
         })
     }
@@ -130,7 +150,8 @@ impl Session {
         lookups: Lookups,
     ) -> Self {
         let run = Run::new(Tool::Mtr, target, family, 0, options.max_ttl);
-        Self::launch(run, lookups, move |destination, events, stop| {
+        let send = options.send.clone();
+        Self::launch(run, lookups, send, move |destination, events, stop| {
             engine::mtr(destination, options, events, stop)
         })
     }
@@ -185,6 +206,7 @@ impl Session {
             cache: Arc::new(Cache::open()),
             pending_lookups: 0,
             exchanges: None,
+            send: SendOptions::default(),
         }
     }
 
@@ -261,15 +283,19 @@ impl Session {
             cache: Arc::new(Cache::open()),
             pending_lookups,
             exchanges: None,
+            send: SendOptions::default(),
         }
     }
 
     /// Resolves the target on a thread of its own, then hands the destination to the engine
     /// and forwards what it reports.
-    fn launch<Engine>(run: Run, lookups: Lookups, engine: Engine) -> Self
+    fn launch<Engine>(mut run: Run, lookups: Lookups, send: SendOptions, engine: Engine) -> Self
     where
         Engine: FnOnce(IpAddr, &Sender<Event>, &Arc<AtomicBool>) + Send + 'static,
     {
+        run.tos = send.tos.filter(|tos| *tos != 0);
+        run.interface = send.interface.clone();
+        let sending = send.clone();
         let (sender, receiver) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
 
@@ -287,7 +313,7 @@ impl Session {
             };
             let _ = engine_sender.send(Message::Resolved(
                 destination,
-                resolve::source_toward(destination),
+                resolve::source_sending(destination, &sending),
             ));
             let (events, engine_events) = mpsc::channel();
             let forward = engine_sender.clone();
@@ -313,7 +339,13 @@ impl Session {
             pending_lookups: 0,
             exchanges: None,
             network_queue: None,
+            send,
         }
+    }
+
+    /// How the run's probes leave this device, for a check made after it, such as the path MTU.
+    pub fn send(&self) -> &SendOptions {
+        &self.send
     }
 
     /// Asks the run to stop. It ends with the outcome "stopped" on a following `pump`.

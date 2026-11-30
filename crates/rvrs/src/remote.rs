@@ -102,6 +102,19 @@ fn family(options: &mut Map<String, Value>, family: FamilyChoice) {
     };
 }
 
+/// The TOS byte, the address and the interface the probes leave the node with.
+fn send(options: &mut Map<String, Value>, send: &rvrs_core::engine::SendOptions) {
+    if let Some(tos) = send.tos {
+        options.insert("tos".into(), tos.into());
+    }
+    if let Some(source) = send.source {
+        options.insert("source".into(), source.to_string().into());
+    }
+    if let Some(interface) = &send.interface {
+        options.insert("interface".into(), interface.clone().into());
+    }
+}
+
 /// What a tool's flags say when one of them can't travel to a node.
 fn stays(tool: &str, travel: &str) -> String {
     format!("A {tool} from a node takes {travel}. The other flags don't travel to a node yet.")
@@ -115,7 +128,7 @@ pub fn traceroute(args: &TraceArgs) -> Result<Value, String> {
     if set.spacing != kept.spacing || set.payload != kept.payload || args.as_lookups {
         return Err(stays(
             "traceroute",
-            "-4, -6, -q, -w, -m, -f, -T, -p, --mtu, -n and --no-lookups",
+            "-4, -6, -q, -w, -m, -f, -T, -p, -t, -s, -i, --mtu, -n and --no-lookups",
         ));
     }
     let mut options = Map::new();
@@ -138,6 +151,7 @@ pub fn traceroute(args: &TraceArgs) -> Result<Value, String> {
     if args.mtu {
         options.insert("mtu".into(), true.into());
     }
+    send(&mut options, &set.send);
     if args.numeric || args.no_lookups {
         options.insert("lookups".into(), false.into());
     }
@@ -148,7 +162,10 @@ pub fn ping(args: &PingArgs) -> Result<Value, String> {
     let usual = PingOptions::default();
     let (set, kept) = (&args.options, &usual);
     if set.payload != kept.payload || set.ttl != kept.ttl || set.deadline.is_some() {
-        return Err(stays("ping", "-4, -6, -c, -i, -W, -n and --no-lookups"));
+        return Err(stays(
+            "ping",
+            "-4, -6, -c, -i, -W, -Q, -I, -n and --no-lookups",
+        ));
     }
     let mut options = Map::new();
     family(&mut options, args.family);
@@ -167,6 +184,7 @@ pub fn ping(args: &PingArgs) -> Result<Value, String> {
     if args.numeric || args.no_lookups {
         options.insert("lookups".into(), false.into());
     }
+    send(&mut options, &set.send);
     Ok(Value::Object(options))
 }
 
@@ -179,7 +197,7 @@ pub fn mtr(args: &MtrArgs) -> Result<Value, String> {
     {
         return Err(stays(
             "MTR",
-            "-4, -6, -c, -i, -Z, -m, -f, -n and --no-lookups",
+            "-4, -6, -c, -i, -Z, -m, -f, -T, -P, -Q, -a, -I, -n and --no-lookups",
         ));
     }
     let mut options = Map::new();
@@ -202,9 +220,13 @@ pub fn mtr(args: &MtrArgs) -> Result<Value, String> {
     if set.first_ttl != kept.first_ttl {
         options.insert("firstHop".into(), set.first_ttl.into());
     }
+    if let Some(port) = args.tcp {
+        options.insert("probe".into(), json!({ "protocol": "tcp", "port": port }));
+    }
     if args.numeric || args.no_lookups {
         options.insert("lookups".into(), false.into());
     }
+    send(&mut options, &set.send);
     Ok(Value::Object(options))
 }
 
@@ -677,7 +699,7 @@ mod tests {
         };
         assert_eq!(
             ping(&sized).unwrap_err(),
-            "A ping from a node takes -4, -6, -c, -i, -W, -n and --no-lookups. The other flags don't travel to a node yet."
+            "A ping from a node takes -4, -6, -c, -i, -W, -Q, -I, -n and --no-lookups. The other flags don't travel to a node yet."
         );
     }
 

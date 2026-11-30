@@ -63,6 +63,59 @@ pub enum Parsed {
     Version,
 }
 
+/// A TOS byte as the originals take it: decimal, or hexadecimal after `0x`. DSCP 46 (EF) is 184.
+pub fn tos_byte(shown: &str, value: &str) -> Result<u8, String> {
+    let parsed = match value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+    {
+        Some(hex) => u8::from_str_radix(hex, 16).ok(),
+        None => value.parse::<u8>().ok(),
+    };
+    parsed.ok_or_else(|| {
+        format!("{shown} takes a TOS byte from 0 to 255, such as 184 for DSCP 46 (EF).")
+    })
+}
+
+/// An address to send from.
+pub fn source_address(shown: &str, value: &str) -> Result<std::net::IpAddr, String> {
+    value
+        .parse()
+        .map_err(|_| format!("{shown} takes an address of this device, such as 192.0.2.10."))
+}
+
+/// An interface's name, such as eth1 or en0.
+pub fn interface_name(shown: &str, value: &str) -> Result<String, String> {
+    let fits = !value.is_empty()
+        && value.len() < 32
+        && value
+            .chars()
+            .all(|character| character.is_ascii_graphic() && character != '/');
+    if fits {
+        Ok(value.to_string())
+    } else {
+        Err(format!(
+            "{shown} takes the name of an interface, such as eth1."
+        ))
+    }
+}
+
+/// The family a source address sends in, when `-4` or `-6` didn't say.
+pub fn family_for(
+    family: FamilyChoice,
+    source: Option<std::net::IpAddr>,
+) -> Result<FamilyChoice, String> {
+    match (family, source) {
+        (FamilyChoice::Auto, Some(std::net::IpAddr::V4(_))) => Ok(FamilyChoice::V4),
+        (FamilyChoice::Auto, Some(std::net::IpAddr::V6(_))) => Ok(FamilyChoice::V6),
+        (FamilyChoice::V4, Some(address @ std::net::IpAddr::V6(_)))
+        | (FamilyChoice::V6, Some(address @ std::net::IpAddr::V4(_))) => Err(format!(
+            "{address} is in the other address family than -4 or -6 asks for."
+        )),
+        (family, _) => Ok(family),
+    }
+}
+
 /// A case name from `--case`: trimmed, never blank.
 pub fn case_name(value: &str) -> Result<String, String> {
     let name = value.trim();
@@ -164,7 +217,11 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
                 if pause < 0.0 {
                     return Err(format!("{shown} can't be negative."));
                 }
-                options.spacing = if pause <= 10.0 { Duration::from_secs_f64(pause) } else { Duration::from_secs_f64(pause / 1000.0) };
+                options.spacing = if pause <= 10.0 {
+                    Duration::from_secs_f64(pause)
+                } else {
+                    Duration::from_secs_f64(pause / 1000.0)
+                };
             }
             // rvrs always sends its probes in parallel, so there is nothing to tune.
             'N' => {
@@ -188,8 +245,14 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
                 }
                 port.set(Some(number as u16));
             }
-            's' | 'i' => return Err(format!("{shown} isn't supported yet. rvrs sends from the address and interface the system routes through.")),
-            other => return Err(format!("-{other} isn't supported yet. Supported flags: rvrs traceroute --help")),
+            't' => options.send.tos = Some(tos_byte(shown, value)?),
+            's' => options.send.source = Some(source_address(shown, value)?),
+            'i' => options.send.interface = Some(interface_name(shown, value)?),
+            other => {
+                return Err(format!(
+                    "-{other} isn't supported yet. Supported flags: rvrs traceroute --help"
+                ))
+            }
         }
         Ok(())
     };
@@ -358,6 +421,7 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
     }
     // Linux traceroute's default port for -T.
     let tcp = tcp.get().then(|| port.get().unwrap_or(80));
+    let family = family_for(family, options.send.source)?;
 
     Ok(Parsed::Run(Box::new(TraceArgs {
         target: normalize_target(target),
@@ -404,6 +468,24 @@ mod tests {
             Parsed::Run(args) => Ok(*args),
             other => Err(format!("{other:?}")),
         }
+    }
+
+    #[test]
+    fn tos_source_and_interface_take_linux_traceroutes_flags() {
+        let args = parse_line("-t 184 -s 2001:db8::10 -i wg0 example.com").unwrap();
+        assert_eq!(args.options.send.tos, Some(184));
+        assert_eq!(
+            args.options.send.source,
+            Some("2001:db8::10".parse().unwrap())
+        );
+        assert_eq!(args.options.send.interface.as_deref(), Some("wg0"));
+        assert_eq!(args.family, FamilyChoice::V6);
+        assert!(parse_line("-s nowhere example.com")
+            .unwrap_err()
+            .contains("an address of this device"));
+        assert!(parse_line("-i a/b example.com")
+            .unwrap_err()
+            .contains("the name of an interface"));
     }
 
     #[test]
@@ -476,7 +558,7 @@ mod tests {
 
     #[test]
     fn probe_types_rvrs_cant_send_are_errors() {
-        for flag in ["-U", "--udp", "-p 80", "-s 10.0.0.1", "-i en0"] {
+        for flag in ["-U", "--udp", "-p 80"] {
             assert!(
                 parse_line(&format!("{flag} example.com")).is_err(),
                 "{flag}"

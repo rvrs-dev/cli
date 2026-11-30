@@ -146,6 +146,15 @@ Built 2026-11-30, the second release of D7 (`../ios-app/docs/initiatives/traces-
 - `Run::shared_address_note`: a source address, or a hop before the first public hop, in 100.64.0.0/10 gives the sentence on carrier-grade NAT in `interpretation`, for IPv4 traceroutes and MTRs. A target in that range (a tailnet peer) gives none.
 - Checked against PeeringDB's real list served locally: from a TDC line in Denmark the path to www.hetzner.com crosses NL-ix and the one to www.netnod.se Netnod Copenhagen, and a 40-round MTR named no change. Not checked: an MTR across a real responder change, and a line behind carrier-grade NAT.
 
+## Probing (D7)
+
+Built 2026-11-30, the third release of D7.
+
+- `SendOptions` (`rvrs-core/src/socket.rs`): the TOS byte (`IP_TOS`, `IPV6_TCLASS`), the source address (a `bind` before the first send) and the interface (`SO_BINDTODEVICE` on Linux, `IP_BOUND_IF` and `IPV6_BOUND_IF` on macOS), none of them privileged. `Options`, `MtrOptions` and `PingOptions` carry them as `send`, the ICMP, TCP and path MTU sockets apply them, and `check` turns a missing interface or a foreign address into one sentence before a run starts. A source address decides the family when `-4` and `-6` don't.
+- The flags are the originals': ping `-Q` and `-I` (an interface or an address), mtr `-Q`, `-a`, `-I`, traceroute `-t`, `-s`, `-i`. The report has `probe.tos` (also for ICMP echo, as `protocol` `icmp` with no port) and `origin.interface`, and the title names both.
+- `rvrs mtr -T [-P <port>]`: `tcp::mtr` runs the TCP prober's loop with an MTR's rounds (`Plan` in `tcp.rs`, one loop for both), the same window of six probes whatever hop they are for, a round per interval or later while silent hops hold the window. The summary ends with the port's state. `Session::start_tcp_mtr` starts it.
+- They travel to a node (`tos`, `source`, `interface`, and `probe` for MTR in the protocol's `RunOptions`). A node refuses an interface or an address it doesn't have, and counts every SYN of a TCP run, the first connect included.
+
 ## Planned, in order
 
 1. A trace over a real multi-hop path on a Linux host; CI for macOS (arm64, x86_64) and Linux (x86_64, arm64); a Homebrew tap that installs completions, so they work without a setup step.

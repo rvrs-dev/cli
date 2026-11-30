@@ -79,10 +79,11 @@ const LOCAL_SIZES: [u16; 10] = [1500, 1492, 1480, 1472, 1454, 1440, 1420, 1400, 
 pub fn discover(
     destination: IpAddr,
     wait: Duration,
+    send: &crate::socket::SendOptions,
     stop: &Arc<AtomicBool>,
 ) -> Result<PathMtu, String> {
     let family = Family::of(destination);
-    let prober = Prober::open(destination, wait)
+    let prober = Prober::open(destination, wait, send)
         .map_err(|error| format!("Couldn't open an ICMP socket ({error})."))?;
     search(family, |size| {
         if stop.load(Ordering::Relaxed) {
@@ -196,7 +197,11 @@ struct Prober {
 }
 
 impl Prober {
-    fn open(destination: IpAddr, wait: Duration) -> io::Result<Self> {
+    fn open(
+        destination: IpAddr,
+        wait: Duration,
+        send: &crate::socket::SendOptions,
+    ) -> io::Result<Self> {
         let family = Family::of(destination);
         let (domain, protocol) = match family {
             Family::V4 => (Domain::IPV4, Protocol::ICMPV4),
@@ -205,6 +210,7 @@ impl Prober {
         let socket = Socket::new(domain, Type::DGRAM, Some(protocol))?;
         socket.set_nonblocking(true)?;
         forbid_fragments(&socket, family)?;
+        send.apply(&socket, family)?;
         Ok(Self {
             socket,
             destination,

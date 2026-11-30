@@ -97,7 +97,7 @@ Field by field, per tool, with jq recipes: [the report](references/report.md).
 | You see | It means | Check next |
 | --- | --- | --- |
 | `reached`, no loss, p95 close to p50 | No trouble on this path in this ICMP sample. TCP and the application were not tested | DNS with `rvrs dig`, then above the network |
-| Loss at a middle hop, none at the target | That router likely limits its ICMP replies | Nothing. Say that it isn't path loss |
+| Loss at a middle hop, none at the target | That router likely limits its ICMP replies | Nothing. Say that it isn't path loss. `rvrs mtr -T -P 443` beside it shows the same path over TCP |
 | Loss from one hop on, carried to the target | Path loss, likely beginning at that hop | A second run, the other IP family, a second target behind the same network |
 | Latency that rises at a hop and stays high to the end | Delay added from that hop on | The networks on both sides of it in `hops[].asn`, then history for when it began |
 | A hop with `changes` | Another address answered at that hop from that round on. A route change or a balancing router | Whether the latency or loss after the hop changed at the same round |

@@ -43,6 +43,8 @@ pub struct MtrArgs {
     /// `-z`: each hop's AS number in the report.
     pub as_lookups: bool,
     pub no_lookups: bool,
+    /// `-T`: probe with TCP toward this port (`-P`, 80 when it isn't given). None is ICMP.
+    pub tcp: Option<u16>,
     pub common: Common,
 }
 
@@ -107,6 +109,8 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
     let (mut report, mut wide, mut numeric, mut show_ips, mut as_lookups, mut no_lookups) =
         (false, false, false, false, false, false);
     let mut packet_size: Option<usize> = None;
+    let tcp = std::cell::Cell::new(false);
+    let port = std::cell::Cell::new(None::<u16>);
     let mut common = Common::default();
     let mut positional: Vec<&str> = Vec::new();
 
@@ -190,9 +194,20 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
             'z' => as_lookups = true,
             '4' => *family = FamilyChoice::V4,
             '6' => *family = FamilyChoice::V6,
-            'u' | 'T' | 'S' | 'P' | 'L' => {
+            'T' => tcp.set(true),
+            'P' => {
+                let number: u32 = number(shown, value, "a port")?;
+                if !(1..=65535).contains(&number) {
+                    return Err(format!("{shown} takes a port from 1 to 65535."));
+                }
+                port.set(Some(number as u16));
+            }
+            'Q' => options.send.tos = Some(crate::args::tos_byte(shown, value)?),
+            'a' => options.send.source = Some(crate::args::source_address(shown, value)?),
+            'I' => options.send.interface = Some(crate::args::interface_name(shown, value)?),
+            'u' | 'S' | 'L' => {
                 return Err(format!(
-                    "{shown} asks for a probe type rvrs doesn't send yet. rvrs mtr sends ICMP echo probes, as mtr does by default."
+                    "{shown} asks for a probe type rvrs doesn't send yet. rvrs mtr sends ICMP echo probes, or TCP with -T."
                 ));
             }
             't' | 'g' | 'd' => {
@@ -202,11 +217,6 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
             }
             'C' | 'x' | 'l' | 'p' => {
                 return Err(format!("{shown} is an output format rvrs doesn't write yet. --json prints the run as a report."));
-            }
-            'a' | 'I' => {
-                return Err(format!(
-                    "{shown} isn't supported yet. rvrs sends from the address and interface the system routes through."
-                ));
             }
             other => {
                 return Err(format!(
@@ -336,6 +346,14 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
         };
         options.payload = size.saturating_sub(headers);
     }
+    if port.get().is_some() && !tcp.get() {
+        return Err(
+            "-P sets a port, and ICMP echo probes have none. Add -T to probe with TCP.".to_string(),
+        );
+    }
+    // mtr's default port for -T.
+    let tcp = tcp.get().then(|| port.get().unwrap_or(80));
+    let family = crate::args::family_for(family, options.send.source)?;
     Ok(Parsed::Run(Box::new(MtrArgs {
         target: normalize_target(target),
         options,
@@ -346,6 +364,7 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
         show_ips,
         as_lookups,
         no_lookups,
+        tcp,
         common,
     })))
 }
@@ -384,7 +403,19 @@ pub fn run(mut args: MtrArgs, multicall: bool) -> ExitCode {
 
     term::catch_interrupts();
     let started = Instant::now();
-    let mut session = Session::start_mtr(&args.target, args.family, args.options.clone(), lookups);
+    if let Err(message) = args.options.send.check() {
+        return crate::fail(&message);
+    }
+    let mut session = match args.tcp.filter(|_| cfg!(feature = "tcp")) {
+        Some(port) => Session::start_tcp_mtr(
+            &args.target,
+            args.family,
+            args.options.clone(),
+            port,
+            lookups,
+        ),
+        None => Session::start_mtr(&args.target, args.family, args.options.clone(), lookups),
+    };
     let mut live = (look == Look::Pretty).then(LiveRegion::start);
     let mut start_line = false;
     let mut frame = 0usize;
@@ -1034,6 +1065,34 @@ pub(crate) mod tests {
         }
     }
 
+    #[test]
+    fn tcp_tos_address_and_interface_take_mtrs_flags() {
+        let args = parse_line("-T -P 443 -Q 184 -a 192.0.2.10 -I eth1 example.com").unwrap();
+        assert_eq!(args.tcp, Some(443));
+        assert_eq!(args.options.send.tos, Some(184));
+        assert_eq!(
+            args.options.send.source,
+            Some("192.0.2.10".parse().unwrap())
+        );
+        assert_eq!(args.options.send.interface.as_deref(), Some("eth1"));
+        // The source address decides the family when -4 and -6 don't.
+        assert_eq!(args.family, FamilyChoice::V4);
+        let long = parse_line("--tcp --port=8443 --tos 0x2e --interface en0 example.com").unwrap();
+        assert_eq!((long.tcp, long.options.send.tos), (Some(8443), Some(46)));
+        assert_eq!(parse_line("-T example.com").unwrap().tcp, Some(80));
+        assert_eq!(
+            parse_line("-P 443 example.com").unwrap_err(),
+            "-P sets a port, and ICMP echo probes have none. Add -T to probe with TCP."
+        );
+        assert!(parse_line("-Q 300 example.com")
+            .unwrap_err()
+            .contains("TOS byte"));
+        assert!(parse_line("-6 -a 192.0.2.10 example.com")
+            .unwrap_err()
+            .contains("other address family"));
+        assert!(parse_line("-u example.com").is_err());
+    }
+
     /// Four hops over `rounds` rounds: a private gateway, a named router that drops what
     /// `drops` says, a silent hop, and the destination.
     pub fn sample(rounds: u32, drops: impl Fn(u32) -> bool) -> Run {
@@ -1153,9 +1212,6 @@ pub(crate) mod tests {
     #[test]
     fn what_rvrs_cant_do_is_an_error_that_says_so() {
         assert!(parse_line("-u example.com")
-            .unwrap_err()
-            .contains("ICMP echo probes"));
-        assert!(parse_line("--tcp example.com")
             .unwrap_err()
             .contains("ICMP echo probes"));
         assert!(parse_line("-t example.com")

@@ -73,10 +73,16 @@ pub fn make(admitted: &Admitted, destination: Option<IpAddr>, stop: &Arc<AtomicB
         Plan::Mtr {
             family,
             options,
+            tcp_port,
             lookups: wanted,
         } if cfg!(feature = "mtr") => {
             wants_lookups = *wanted;
-            Session::start_mtr(host, *family, options.clone(), lookups(*wanted))
+            match tcp_port.filter(|_| cfg!(feature = "tcp")) {
+                Some(port) => {
+                    Session::start_tcp_mtr(host, *family, options.clone(), port, lookups(*wanted))
+                }
+                None => Session::start_mtr(host, *family, options.clone(), lookups(*wanted)),
+            }
         }
         Plan::Dns {
             record_type,
@@ -141,7 +147,12 @@ pub fn make(admitted: &Admitted, destination: Option<IpAddr>, stop: &Arc<AtomicB
     });
     if wants_mtu && !stop.load(Ordering::Relaxed) {
         if let Some(destination) = session.run.destination {
-            if let Ok(found) = rvrs_core::mtu::discover(destination, Duration::from_secs(1), stop) {
+            if let Ok(found) = rvrs_core::mtu::discover(
+                destination,
+                Duration::from_secs(1),
+                &session.send().clone(),
+                stop,
+            ) {
                 session.run.mtu = Some(found);
             }
         }

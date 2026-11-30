@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::engine::{MtrOptions, Options, PingOptions};
+use crate::engine::{MtrOptions, Options, PingOptions, SendOptions};
 use crate::model::Tool;
 use crate::FamilyChoice;
 
@@ -66,7 +66,7 @@ fn prose(tool: Tool) -> &'static str {
 
 /// Every option of version 1 with the tools that take it. A test holds this list against the
 /// table on the protocol's page.
-pub const OPTIONS: [(&str, &[&str]); 12] = [
+pub const OPTIONS: [(&str, &[&str]); 15] = [
     ("family", &["traceroute", "ping", "mtr"]),
     ("rounds", &["traceroute", "mtr"]),
     ("packets", &["ping"]),
@@ -74,7 +74,10 @@ pub const OPTIONS: [(&str, &[&str]); 12] = [
     ("waitMilliseconds", &["traceroute", "ping", "mtr"]),
     ("maxHops", &["traceroute", "mtr"]),
     ("firstHop", &["traceroute", "mtr"]),
-    ("probe", &["traceroute"]),
+    ("probe", &["traceroute", "mtr"]),
+    ("tos", &["traceroute", "ping", "mtr"]),
+    ("source", &["traceroute", "ping", "mtr"]),
+    ("interface", &["traceroute", "ping", "mtr"]),
     ("mtu", &["traceroute"]),
     ("lookups", &["traceroute", "ping", "mtr"]),
     ("type", &["dns"]),
@@ -119,6 +122,8 @@ pub enum Plan {
     Mtr {
         family: FamilyChoice,
         options: MtrOptions,
+        /// Probe with TCP toward this port.
+        tcp_port: Option<u16>,
         lookups: bool,
     },
     Dns {
@@ -201,6 +206,7 @@ pub fn check(
 
     let lookups = asked.flag("lookups")?.unwrap_or(true);
     let family = asked.family()?;
+    let send = asked.send()?;
     let (plan, packets, milliseconds) = match tool {
         Tool::Traceroute => {
             let defaults = Options::default();
@@ -223,7 +229,8 @@ pub fn check(
             }
             let hops = u64::from(last - first) + 1;
             let extra = if mtu { MTU_PROBES } else { 0 };
-            let packets = rounds * hops + extra;
+            // A TCP trace starts with one connect to the port, and that SYN counts too.
+            let packets = rounds * hops + extra + u64::from(tcp_port.is_some());
             let spacing = defaults.spacing.as_millis() as u64;
             let milliseconds = (rounds + extra) * wait.as_millis() as u64 + rounds * hops * spacing;
             let options = Options {
@@ -231,6 +238,7 @@ pub fn check(
                 max_ttl: last,
                 queries: rounds as u8,
                 wait,
+                send: send.clone(),
                 ..defaults
             };
             (
@@ -260,6 +268,7 @@ pub fn check(
                 interval,
                 wait,
                 deadline: Some(Duration::from_secs(u64::from(limits.seconds_per_run))),
+                send: send.clone(),
                 ..defaults
             };
             (
@@ -280,6 +289,12 @@ pub fn check(
             let (first, last) = asked.hops(defaults.first_ttl, defaults.max_ttl)?;
             let interval = asked.interval(defaults.interval)?;
             let wait = asked.wait(defaults.wait)?;
+            let tcp_port = asked.probe()?;
+            if tcp_port.is_some() && !has("tcp") {
+                return Err(Refusal::Tool {
+                    tool: "TCP probe".into(),
+                });
+            }
             let hops = u64::from(last - first) + 1;
             let milliseconds = rounds
                 .saturating_mul(interval.as_millis() as u64)
@@ -290,15 +305,20 @@ pub fn check(
                 count: Some(rounds as u32),
                 interval,
                 wait,
+                send: send.clone(),
                 ..defaults
             };
             (
                 Plan::Mtr {
                     family,
                     options,
+                    tcp_port,
                     lookups,
                 },
-                rounds.saturating_mul(hops),
+                // A TCP MTR starts with one connect to the port, and that SYN counts too.
+                rounds
+                    .saturating_mul(hops)
+                    .saturating_add(u64::from(tcp_port.is_some())),
                 milliseconds,
             )
         }
@@ -510,6 +530,59 @@ impl Asked<'_> {
         Ok(Duration::from_millis(milliseconds))
     }
 
+    /// The TOS byte, the address and the interface the probes leave with. The address and the
+    /// interface have to be this node's own. The node's checks of the destination and its limits
+    /// hold whichever interface a run leaves from.
+    fn send(&self) -> Result<SendOptions, Refusal> {
+        let tos = match self.options.get("tos") {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_u64()
+                    .filter(|tos| *tos <= 255)
+                    .ok_or_else(|| self.wrong("tos", "0 to 255"))? as u8,
+            ),
+        };
+        let source = match self.options.get("source") {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_str()
+                    .and_then(|text| text.parse::<IpAddr>().ok())
+                    .ok_or_else(|| self.wrong("source", "an address of this node"))?,
+            ),
+        };
+        let interface = match self.options.get("interface") {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_str()
+                    .filter(|name| !name.is_empty() && name.len() < 32)
+                    .ok_or_else(|| self.wrong("interface", "an interface this node has"))?
+                    .to_string(),
+            ),
+        };
+        let send = SendOptions {
+            tos,
+            source,
+            interface,
+        };
+        if let Err(message) = send.check() {
+            let option = if message.contains("interface") {
+                "interface"
+            } else {
+                "source"
+            };
+            let rule = if option == "interface" {
+                "an interface this node has"
+            } else {
+                "an address of this node"
+            };
+            return Err(self.wrong(option, rule));
+        }
+        Ok(send)
+    }
+
     /// `{ "protocol": "tcp", "port": 443 }`, the one probe beside ICMP echo that version 1 has.
     fn probe(&self) -> Result<Option<u16>, Refusal> {
         let Some(value) = self.options.get("probe") else {
@@ -624,7 +697,27 @@ mod tests {
             }),
         )
         .unwrap();
-        assert_eq!(trace.packets, 2 * 18 + MTU_PROBES);
+        // The connect that says what the port does is a SYN too.
+        assert_eq!(trace.packets, 2 * 18 + MTU_PROBES + 1);
+        let tcp_mtr = admit(
+            "mtr",
+            "example.com",
+            json!({
+                "rounds": 3, "probe": { "protocol": "tcp", "port": 443 },
+                "tos": 184, "interface": if cfg!(target_os = "linux") { "lo" } else { "lo0" }
+            }),
+        )
+        .unwrap();
+        let Plan::Mtr {
+            tcp_port, options, ..
+        } = &tcp_mtr.plan
+        else {
+            panic!("{:?}", tcp_mtr.plan)
+        };
+        assert_eq!(*tcp_port, Some(443));
+        assert_eq!(options.send.tos, Some(184));
+        let elsewhere = admit("ping", "example.com", json!({ "interface": "rvrs-none9" }));
+        assert!(elsewhere.is_err());
         let Plan::Traceroute {
             options,
             tcp_port,
@@ -976,6 +1069,18 @@ mod tests {
                 "ping",
                 json!({ "packets": 21, "intervalMilliseconds": 200 })
             ),
+            Err(Refusal::Packets {
+                packets: 21,
+                limit: 20
+            })
+        );
+        // An MTR over TCP of 2 rounds to 9 hops is 18 SYNs and the connect: 19 fits, and 10 hops
+        // with the connect is 21, one past the limit.
+        let tcp = json!({ "protocol": "tcp", "port": 443 });
+        assert!(check("mtr", json!({ "rounds": 2, "maxHops": 9, "probe": tcp })).is_ok());
+        assert!(check("mtr", json!({ "rounds": 2, "maxHops": 10 })).is_ok());
+        assert_eq!(
+            check("mtr", json!({ "rounds": 2, "maxHops": 10, "probe": tcp })),
             Err(Refusal::Packets {
                 packets: 21,
                 limit: 20

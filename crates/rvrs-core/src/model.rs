@@ -514,6 +514,12 @@ pub struct Run {
     /// MTR only: what the rounds a long run dropped said about each hop's responders.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub carries: BTreeMap<u8, Detector>,
+    /// The TOS byte the probes carried, when the person set one other than 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tos: Option<u8>,
+    /// The interface the probes were bound to, when the person named one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interface: Option<String>,
 }
 
 /// Shared address space, 100.64.0.0/10 (RFC 6598): what carrier-grade NAT puts between a line
@@ -554,6 +560,8 @@ impl Run {
             report: None,
             exchanges: BTreeMap::new(),
             carries: BTreeMap::new(),
+            tos: None,
+            interface: None,
         }
     }
 
@@ -757,17 +765,24 @@ impl Run {
                 }
             }
         }
-        run.tcp = report.probe.as_ref().map(|probe| crate::tcp::TcpProbe {
-            port: probe.port,
-            state: match probe.state.as_deref() {
-                Some("open") => Some(crate::tcp::PortState::Open),
-                Some("closed") => Some(crate::tcp::PortState::Closed),
-                Some("filtered") => Some(crate::tcp::PortState::Filtered),
-                _ => None,
-            },
-            connect_micros: report.figure("connect").map(micros),
-            mss: report.figure("mss").map(|mss| mss as u16),
-        });
+        run.tos = report.probe.as_ref().and_then(|probe| probe.tos);
+        run.interface = report.origin.interface.clone();
+        // A probe without a port is ICMP echo with a TOS byte of its own.
+        run.tcp = report
+            .probe
+            .as_ref()
+            .filter(|probe| probe.port.is_some())
+            .map(|probe| crate::tcp::TcpProbe {
+                port: probe.port.unwrap_or_default(),
+                state: match probe.state.as_deref() {
+                    Some("open") => Some(crate::tcp::PortState::Open),
+                    Some("closed") => Some(crate::tcp::PortState::Closed),
+                    Some("filtered") => Some(crate::tcp::PortState::Filtered),
+                    _ => None,
+                },
+                connect_micros: report.figure("connect").map(micros),
+                mss: report.figure("mss").map(|mss| mss as u16),
+            });
         run.mtu = report.mtu.as_ref().map(|mtu| crate::mtu::PathMtu {
             finding: match mtu.finding.as_str() {
                 "full" => crate::mtu::MtuFinding::Full,
@@ -955,6 +970,14 @@ impl Run {
                     self.hops[usize::from(*ttl) - 1].is_destination =
                         *kind == ReplyKind::Destination;
                     self.hops.truncate(usize::from(*ttl));
+                } else if let Some(hop) = self
+                    .hops
+                    .get_mut(usize::from(*ttl) - 1)
+                    .filter(|hop| hop.is_destination)
+                {
+                    // A router answers where the destination did: the path got longer, and the
+                    // hops after this one count again.
+                    hop.is_destination = false;
                 }
                 is_new.then_some(*from)
             }
@@ -1158,6 +1181,14 @@ impl Run {
         ];
         if let Some(mean) = stats.mean {
             parts.push(format!("{} avg", format::ms(mean)));
+        }
+        // An MTR to a TCP port says what the port did, as the traceroute does.
+        if let Some((port, state)) = self
+            .tcp
+            .as_ref()
+            .and_then(|tcp| Some((tcp.port, tcp.state?)))
+        {
+            parts.push(format!("port {port} {}", state.word()));
         }
         parts.join(" \u{00B7} ")
     }
@@ -2435,6 +2466,45 @@ mod path_detail_tests {
             });
         }
         run
+    }
+
+    /// The destination answers at hop 6, then from round 4 at hop 8: hop 6 is a router again and
+    /// the run's destination is hop 8.
+    #[test]
+    fn an_mtr_whose_destination_moved_further_away_ends_at_its_new_hop() {
+        let mut run = Run::new(Tool::Mtr, "example.com", FamilyChoice::Auto, 0, 30);
+        run.destination = Some("203.0.113.80".parse().unwrap());
+        let reply = |run: &mut Run, ttl: u8, round: u32, from: &str, kind: ReplyKind| {
+            run.apply(&Event::MtrSent { ttl, round });
+            run.apply(&Event::MtrReply {
+                ttl,
+                round,
+                from: from.parse().unwrap(),
+                rtt: Duration::from_millis(5),
+                kind,
+            });
+        };
+        for round in 0..8 {
+            for ttl in 1..=5 {
+                reply(
+                    &mut run,
+                    ttl,
+                    round,
+                    &format!("198.51.100.{ttl}"),
+                    ReplyKind::Intermediate,
+                );
+            }
+            if round < 4 {
+                reply(&mut run, 6, round, "203.0.113.80", ReplyKind::Destination);
+            } else {
+                reply(&mut run, 6, round, "198.51.100.6", ReplyKind::Intermediate);
+                reply(&mut run, 7, round, "198.51.100.7", ReplyKind::Intermediate);
+                reply(&mut run, 8, round, "203.0.113.80", ReplyKind::Destination);
+            }
+        }
+        assert_eq!(run.destination_hop().map(|hop| hop.ttl), Some(8));
+        assert!(!run.hops[5].is_destination);
+        assert_eq!(run.path_len(), 8);
     }
 
     #[test]

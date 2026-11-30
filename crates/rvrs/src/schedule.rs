@@ -929,7 +929,7 @@ mod tests {
         ]);
         assert_eq!(
             sized.unwrap_err(),
-            "A ping from a node takes -4, -6, -c, -i, -W, -n and --no-lookups. The other flags don't travel to a node yet."
+            "A ping from a node takes -4, -6, -c, -i, -W, -Q, -I, -n and --no-lookups. The other flags don't travel to a node yet."
         );
         assert!(typed(&[
             "dig",
