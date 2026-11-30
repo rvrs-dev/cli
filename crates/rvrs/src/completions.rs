@@ -97,6 +97,7 @@ _rvrs() {
     'bgp:The route an address falls in, its origin validation and its network'
     'last:Show the newest run again'
     'show:Show a run from history'
+    'compare:Lay two to six runs side by side'
     'history:List the runs kept on this device'
     'save:Save the newest run, or the one named'
     'saved:List the saved runs'
@@ -293,7 +294,7 @@ pub const BASH: &str = r#"_rvrs() {
   previous="${COMP_WORDS[COMP_CWORD-1]}"
   command="${COMP_WORDS[1]}"
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=($(compgen -W "traceroute ping mtr dig bgp last show history save saved case cases favorite favorites login logout sync share schedule schedules status update completions help $(rvrs __targets 2>/dev/null)" -- "$current"))
+    COMPREPLY=($(compgen -W "traceroute ping mtr dig bgp last show compare history save saved case cases favorite favorites login logout sync share schedule schedules status update completions help $(rvrs __targets 2>/dev/null)" -- "$current"))
     return
   fi
   case "$command" in

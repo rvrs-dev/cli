@@ -100,6 +100,7 @@ Field by field, per tool, with jq recipes: [the report](references/report.md).
 | Loss at a middle hop, none at the target | That router likely limits its ICMP replies | Nothing. Say that it isn't path loss. `rvrs mtr -T -P 443` beside it shows the same path over TCP |
 | Loss from one hop on, carried to the target | Path loss, likely beginning at that hop | A second run, the other IP family, a second target behind the same network |
 | Latency that rises at a hop and stays high to the end | Delay added from that hop on | The networks on both sides of it in `hops[].asn`, then history for when it began |
+| Two runs that should match and don't | `rvrs compare <id> <id>` names what differs first: probe, origin, IP family, destination address | Say that before any figure. IPv4 against IPv6 is `rvrs mtr -4`, `rvrs mtr -6`, then `rvrs compare --last 2` |
 | A hop with `changes` | Another address answered at that hop from that round on. A route change or a balancing router | Whether the latency or loss after the hop changed at the same round |
 | A hop with `exchange` | The path crosses that internet exchange there | Nothing by itself. Name it when two runs differ at that hop |
 | `interpretation` names shared address space | The line is likely behind carrier-grade NAT | Nothing by itself. It matters for inbound connections and for a ticket |

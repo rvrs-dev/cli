@@ -5,6 +5,7 @@
 pub mod asn;
 pub mod bgp;
 pub mod cases;
+pub mod compare;
 pub mod dns;
 pub mod engine;
 pub mod exchanges;

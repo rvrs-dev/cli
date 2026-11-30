@@ -9,6 +9,7 @@ mod bgp;
 mod chips;
 mod classic;
 mod commands;
+mod compare;
 mod completions;
 #[cfg(feature = "console")]
 mod console;
@@ -50,7 +51,7 @@ pub fn usage(message: &str) -> ExitCode {
     ExitCode::from(EXIT_USAGE)
 }
 
-const COMMANDS: [&str; 29] = [
+const COMMANDS: [&str; 30] = [
     "sync",
     "update",
     "favorite",
@@ -67,6 +68,7 @@ const COMMANDS: [&str; 29] = [
     "iperf3",
     "last",
     "show",
+    "compare",
     "history",
     "status",
     "completions",
@@ -169,6 +171,7 @@ fn main() -> ExitCode {
         ),
         "last" => commands::last(rest),
         "show" => commands::show(rest),
+        "compare" => compare::run(rest),
         "history" => commands::history(rest),
         "save" => commands::save(rest),
         "saved" => commands::saved(rest),

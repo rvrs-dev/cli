@@ -192,6 +192,10 @@ pub fn main(style: Style) -> String {
             ("last", "Show the newest run again"),
             ("show <id>", "Show a run from history"),
             (
+                "compare <id> <id>",
+                "Lay two to six runs side by side, or --last 2",
+            ),
+            (
                 "history [tool] [target]",
                 "List the runs kept on this device, all or those of a tool or a target",
             ),
