@@ -295,7 +295,7 @@ impl Session {
     {
         run.tos = send.tos.filter(|tos| *tos != 0);
         run.interface = send.interface.clone();
-        let bound = send.source;
+        let sending = send.clone();
         let (sender, receiver) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
 
@@ -313,7 +313,7 @@ impl Session {
             };
             let _ = engine_sender.send(Message::Resolved(
                 destination,
-                bound.or_else(|| resolve::source_toward(destination)),
+                resolve::source_sending(destination, &sending),
             ));
             let (events, engine_events) = mpsc::channel();
             let forward = engine_sender.clone();

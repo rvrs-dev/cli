@@ -315,7 +315,10 @@ pub fn check(
                     tcp_port,
                     lookups,
                 },
-                rounds.saturating_mul(hops),
+                // A TCP MTR starts with one connect to the port, and that SYN counts too.
+                rounds
+                    .saturating_mul(hops)
+                    .saturating_add(u64::from(tcp_port.is_some())),
                 milliseconds,
             )
         }
@@ -1066,6 +1069,18 @@ mod tests {
                 "ping",
                 json!({ "packets": 21, "intervalMilliseconds": 200 })
             ),
+            Err(Refusal::Packets {
+                packets: 21,
+                limit: 20
+            })
+        );
+        // An MTR over TCP of 2 rounds to 9 hops is 18 SYNs and the connect: 19 fits, and 10 hops
+        // with the connect is 21, one past the limit.
+        let tcp = json!({ "protocol": "tcp", "port": 443 });
+        assert!(check("mtr", json!({ "rounds": 2, "maxHops": 9, "probe": tcp })).is_ok());
+        assert!(check("mtr", json!({ "rounds": 2, "maxHops": 10 })).is_ok());
+        assert_eq!(
+            check("mtr", json!({ "rounds": 2, "maxHops": 10, "probe": tcp })),
             Err(Refusal::Packets {
                 packets: 21,
                 limit: 20

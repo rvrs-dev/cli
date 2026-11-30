@@ -184,6 +184,83 @@ impl Default for MtrOptions {
     }
 }
 
+/// How far a round of an MTR probes. The first round can go all the way, to find the path at
+/// once. Once the destination answers, rounds end at its hop, and until it does they end a few
+/// silent hops past the farthest hop that answered. A path can get longer while an MTR runs: when
+/// a router answers at the destination's hop, or the destination hasn't answered for
+/// [`Reach::PATIENCE`] rounds, the rounds go past it again until it answers from where it is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reach {
+    first_ttl: u8,
+    max_ttl: u8,
+    silent: u8,
+    destination: Option<u8>,
+    farthest: u8,
+    /// The newest round the destination answered in.
+    answered: Option<u32>,
+}
+
+impl Reach {
+    /// Rounds the destination may go without answering before the rounds go past its hop again.
+    pub const PATIENCE: u32 = 4;
+
+    pub fn new(first_ttl: u8, max_ttl: u8, silent: u8) -> Self {
+        Self {
+            first_ttl,
+            max_ttl,
+            silent,
+            destination: None,
+            farthest: 0,
+            answered: None,
+        }
+    }
+
+    /// The destination's hop, while it is known.
+    pub fn destination(&self) -> Option<u8> {
+        self.destination
+    }
+
+    /// The last hop `round` probes. `sweep` is whether a first round goes all the way.
+    pub fn limit(&mut self, round: u32, sweep: bool) -> u8 {
+        if self.destination.is_some()
+            && self
+                .answered
+                .is_some_and(|answered| round > answered + Self::PATIENCE)
+        {
+            self.destination = None;
+        }
+        match self.destination {
+            Some(limit) => limit,
+            None if round == 0 && sweep => self.max_ttl,
+            None => self
+                .farthest
+                .saturating_add(self.silent)
+                .clamp(self.first_ttl, self.max_ttl),
+        }
+    }
+
+    /// A reply to the probe of `round` at `ttl`.
+    pub fn reply(&mut self, ttl: u8, round: u32, kind: ReplyKind) {
+        if kind == ReplyKind::Intermediate {
+            // A router answers where the destination did: the path got longer.
+            if self.destination == Some(ttl) {
+                self.destination = None;
+            }
+        } else {
+            self.destination = Some(self.destination.map_or(ttl, |limit| limit.min(ttl)));
+            if self.destination == Some(ttl) {
+                self.answered = Some(self.answered.map_or(round, |seen| seen.max(round)));
+            }
+        }
+        self.farthest = self.farthest.max(ttl);
+    }
+
+    /// Whether a probe to `ttl` lies past the destination, where its answer means nothing.
+    pub fn past(&self, ttl: u8) -> bool {
+        self.destination.is_some_and(|limit| ttl > limit)
+    }
+}
+
 /// Runs MTR against `destination`: one probe to every hop per round, a round per interval,
 /// until the count is reached or `stop` is set. Blocks; run it on its own thread.
 pub fn mtr(
@@ -215,10 +292,9 @@ fn execute_mtr(
     // probe that used a number before has long settled.
     let mut open: HashMap<u16, (u8, u32, Instant)> = HashMap::new();
     let mut next_sequence: u16 = 1;
-    let mut destination_ttl: Option<u8> = None;
-    // The farthest hop that ever answered. While the destination is unknown, later rounds stop
-    // a few hops past it, so a silent target isn't sprayed with thirty probes a second.
-    let mut farthest: u8 = 0;
+    // While the destination is unknown, later rounds stop a few hops past the farthest that
+    // answered, so a silent target isn't sprayed with thirty probes a second.
+    let mut reach = Reach::new(first_ttl, max_ttl, options.max_unknown);
 
     let mut round: u32 = 0;
     let mut ttl = first_ttl;
@@ -241,11 +317,7 @@ fn execute_mtr(
         }
         if in_round && more_rounds && now >= next_send {
             // The first round goes all the way, to find the path at once.
-            let limit = match destination_ttl {
-                Some(limit) => limit,
-                None if round == 0 => max_ttl,
-                None => max_ttl.min(farthest.saturating_add(options.max_unknown).max(first_ttl)),
-            };
+            let limit = reach.limit(round, true);
             if ttl > limit {
                 in_round = false;
                 round += 1;
@@ -275,7 +347,7 @@ fn execute_mtr(
         }
 
         open.retain(|_, (probe_ttl, probe_round, sent_at)| {
-            if destination_ttl.is_some_and(|limit| *probe_ttl > limit) {
+            if reach.past(*probe_ttl) {
                 return false;
             }
             let expired = now >= *sent_at + options.wait;
@@ -288,7 +360,9 @@ fn execute_mtr(
             !expired
         });
         if !more_rounds && open.is_empty() {
-            let ending = destination_ttl.map_or(Ending::Exhausted, Ending::Reached);
+            let ending = reach
+                .destination()
+                .map_or(Ending::Exhausted, Ending::Reached);
             let _ = events.send(Event::Finished(ending));
             return Ok(());
         }
@@ -329,13 +403,10 @@ fn execute_mtr(
         let Some((probe_ttl, probe_round, sent_at)) = open.remove(&sequence) else {
             continue;
         };
-        if kind != ReplyKind::Intermediate {
-            destination_ttl = Some(destination_ttl.map_or(probe_ttl, |limit| limit.min(probe_ttl)));
-        }
-        if destination_ttl.is_some_and(|limit| probe_ttl > limit) {
+        reach.reply(probe_ttl, probe_round, kind);
+        if reach.past(probe_ttl) {
             continue;
         }
-        farthest = farthest.max(probe_ttl);
         let _ = events.send(Event::MtrReply {
             ttl: probe_ttl,
             round: probe_round,
@@ -708,6 +779,45 @@ fn random_identifier() -> u16 {
 
 #[cfg(test)]
 mod tests {
+
+    /// The review's case: the destination answers at hop 6, then the path gets longer and it
+    /// answers at hop 8. The rounds go past hop 6 again and find it.
+    #[test]
+    fn an_mtr_follows_a_destination_that_moves_further_away() {
+        let mut reach = Reach::new(1, 30, 5);
+        assert_eq!(reach.limit(0, true), 30);
+        for ttl in 1..=5 {
+            reach.reply(ttl, 0, ReplyKind::Intermediate);
+        }
+        reach.reply(6, 0, ReplyKind::Destination);
+        for round in 1..4 {
+            assert_eq!(reach.limit(round, true), 6);
+            reach.reply(6, round, ReplyKind::Destination);
+        }
+        // Round 4: a router answers where the destination did.
+        reach.reply(6, 4, ReplyKind::Intermediate);
+        assert_eq!(reach.destination(), None);
+        assert_eq!(reach.limit(5, true), 11);
+        reach.reply(7, 5, ReplyKind::Intermediate);
+        reach.reply(8, 5, ReplyKind::Destination);
+        assert_eq!(reach.limit(6, true), 8);
+        assert!(reach.past(9) && !reach.past(8));
+    }
+
+    /// A destination that goes quiet: after four rounds without its answer, the rounds look past
+    /// its hop again, a few silent hops past the farthest that answered.
+    #[test]
+    fn a_silent_destination_has_the_rounds_look_past_it_again() {
+        let mut reach = Reach::new(1, 30, 5);
+        reach.limit(0, true);
+        reach.reply(6, 0, ReplyKind::Destination);
+        assert_eq!(reach.limit(Reach::PATIENCE, true), 6);
+        assert_eq!(reach.limit(Reach::PATIENCE + 1, true), 11);
+        // A TCP run to a filtered port never sweeps its first round.
+        let mut filtered = Reach::new(1, 30, 5);
+        assert_eq!(filtered.limit(0, false), 5);
+    }
+
     use super::*;
 
     #[test]
