@@ -13,6 +13,7 @@ use crate::asn::{self, Cache, Lookup};
 use crate::bgp::{self, BgpEvent};
 use crate::dns::{self, DnsEvent};
 use crate::engine::{self, Event, MtrOptions, Options, PingOptions};
+use crate::exchanges::{self, Table};
 use crate::model::{Network, Run, Tool};
 use crate::resolve;
 use crate::FamilyChoice;
@@ -51,6 +52,8 @@ enum Message {
     Bgp(BgpEvent),
     /// The same network again with its location, once that has arrived. Not counted as pending.
     Located(IpAddr, Network),
+    /// The list of internet exchanges, read once a run is under way.
+    Exchanges(Option<Table>),
 }
 
 pub struct Session {
@@ -64,6 +67,8 @@ pub struct Session {
     lookups: Lookups,
     cache: Arc<Cache>,
     pending_lookups: usize,
+    /// The internet exchanges to match hosts against, once the list has been read.
+    exchanges: Option<Table>,
 }
 
 impl Session {
@@ -179,6 +184,7 @@ impl Session {
             lookups,
             cache: Arc::new(Cache::open()),
             pending_lookups: 0,
+            exchanges: None,
         }
     }
 
@@ -254,6 +260,7 @@ impl Session {
             lookups,
             cache: Arc::new(Cache::open()),
             pending_lookups,
+            exchanges: None,
         }
     }
 
@@ -304,6 +311,7 @@ impl Session {
             lookups,
             cache: Arc::new(Cache::open()),
             pending_lookups: 0,
+            exchanges: None,
             network_queue: None,
         }
     }
@@ -368,6 +376,15 @@ impl Session {
             Message::Resolved(destination, source) => {
                 self.run.destination = Some(destination);
                 self.run.source = source;
+                // A path can cross an internet exchange. The list is read from the API at most
+                // once a day and matched here, so no address leaves this device for it.
+                if self.lookups.networks && matches!(self.run.tool, Tool::Traceroute | Tool::Mtr) {
+                    self.pending_lookups += 1;
+                    let sender = self.sender.clone();
+                    thread::spawn(move || {
+                        let _ = sender.send(Message::Exchanges(exchanges::load()));
+                    });
+                }
                 // The public side of the origin, asked once the run is under way. It is a
                 // lookup like the others, so the same switch turns it off.
                 if self.lookups.networks {
@@ -420,6 +437,23 @@ impl Session {
                 self.cache.store(address, Some(network.clone()));
                 self.run.networks.insert(address, Some(network));
             }
+            Message::Exchanges(table) => {
+                self.pending_lookups = self.pending_lookups.saturating_sub(1);
+                if let Some(table) = table {
+                    let seen: Vec<IpAddr> = self
+                        .run
+                        .hops
+                        .iter()
+                        .flat_map(|hop| hop.addresses())
+                        .collect();
+                    for address in seen {
+                        if let Some(exchange) = table.find(address) {
+                            self.run.exchanges.insert(address, exchange.clone());
+                        }
+                    }
+                    self.exchanges = Some(table);
+                }
+            }
         }
     }
 
@@ -430,6 +464,13 @@ impl Session {
             thread::spawn(move || {
                 let _ = sender.send(Message::Name(address, resolve::reverse(address)));
             });
+        }
+        if let Some(exchange) = self
+            .exchanges
+            .as_ref()
+            .and_then(|table| table.find(address))
+        {
+            self.run.exchanges.insert(address, exchange.clone());
         }
         if self.lookups.networks && !crate::is_private(address) {
             if let Some(cached) = self.cache.get(address) {

@@ -98,6 +98,13 @@
             "null"
           ]
         },
+        "interface": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The interface the probes were bound to, when the person named one, such as eth1."
+        },
         "tags": {
           "type": "object",
           "description": "The origin's tags as they were when the run was stored: a key and a value each, such as isp=telia, at most 20. The API writes them from the install's tags and replaces whatever the sender put here, so a run keeps the tags of the day it was made. A run stored before tags existed, and a run made on this device, has none. A reader shows them where that helps and never requires them.",
@@ -282,6 +289,150 @@
               ]
             },
             "description": "The round trip of each probe in milliseconds, in the order they were sent, the newest 120. null in the list is a probe that got no reply."
+          },
+          "exchange": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The internet exchange the hop's address belongs to, from PeeringDB's peering LAN prefixes as the rvrs API serves them (`schema/exchanges`). Absent when the address is on none. A responder can have one of its own.",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The exchange's name at PeeringDB, such as DE-CIX Frankfurt."
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO 3166-1 alpha-2."
+              },
+              "peeringdb": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The exchange's id at PeeringDB."
+              }
+            }
+          },
+          "responders": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 16,
+            "description": "Every address that answered at this hop, the busiest first, 16 at most. Present only when more than one answered: the path splits at this hop, or its responder changed during the run.",
+            "items": {
+              "type": "object",
+              "required": [
+                "address",
+                "received"
+              ],
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "hostname": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "asn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "network": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "exchange": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The internet exchange the address belongs to, from PeeringDB's peering LAN prefixes as the rvrs API serves them (`schema/exchanges`). Absent when the address is on none.",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The exchange's name at PeeringDB, such as DE-CIX Frankfurt."
+                    },
+                    "city": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ISO 3166-1 alpha-2."
+                    },
+                    "peeringdb": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The exchange's id at PeeringDB."
+                    }
+                  }
+                },
+                "received": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Replies from this address."
+                }
+              }
+            }
+          },
+          "changes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 50,
+            "description": "MTR: each responder change at this hop, the newest 50, by the rule under Reading a report in schema/README.md. A responder change is what was observed, another address answering 5 times in a row. A route change can cause it, and so can a balancing router.",
+            "items": {
+              "type": "object",
+              "required": [
+                "round",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "round": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The round the new responder's run of replies began, counted from the run's first round, 1-based. It stays the same when a long run drops its oldest rounds."
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -375,10 +526,11 @@
         "object",
         "null"
       ],
-      "description": "What the probes were when they were not ICMP echo.",
+      "description": "How the probes were sent, where that differs from ICMP echo with a TOS byte of 0. A traceroute or an MTR to a TCP port has the protocol tcp.",
       "properties": {
         "protocol": {
-          "type": "string"
+          "type": "string",
+          "description": "icmp or tcp. A reader treats a protocol it doesn't know as not ICMP echo."
         },
         "port": {
           "type": "integer"
@@ -389,6 +541,12 @@
             "null"
           ],
           "description": "open, closed or filtered."
+        },
+        "tos": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "The TOS byte the probes carried, when it wasn't 0: the DSCP shifted left by two, so 184 is DSCP 46 (EF)."
         }
       }
     },

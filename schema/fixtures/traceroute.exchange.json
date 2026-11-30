@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "id": "ix7trc",
+  "tool": "Traceroute",
+  "target": "www.example.net",
+  "address": "203.0.113.10",
+  "family": "IPv4",
+  "startedAt": "2026-11-30T09:30:00Z",
+  "origin": {
+    "kind": "device",
+    "node": null,
+    "install": null,
+    "sourceAddress": "192.0.2.10",
+    "publicAddress": null
+  },
+  "outcome": "reached",
+  "summary": "4 hops · 6.9 ms",
+  "error": null,
+  "measured": [
+    {
+      "name": "hops",
+      "value": 4.0,
+      "unit": null
+    },
+    {
+      "name": "sent",
+      "value": 3.0,
+      "unit": null
+    },
+    {
+      "name": "received",
+      "value": 3.0,
+      "unit": null
+    },
+    {
+      "name": "loss",
+      "value": 0.0,
+      "unit": "%"
+    },
+    {
+      "name": "min",
+      "value": 6.8,
+      "unit": "ms"
+    },
+    {
+      "name": "avg",
+      "value": 6.9,
+      "unit": "ms"
+    },
+    {
+      "name": "max",
+      "value": 7.0,
+      "unit": "ms"
+    },
+    {
+      "name": "jitter",
+      "value": 0.1,
+      "unit": "ms"
+    },
+    {
+      "name": "p50",
+      "value": 6.9,
+      "unit": "ms"
+    },
+    {
+      "name": "p95",
+      "value": 7.0,
+      "unit": "ms"
+    }
+  ],
+  "hops": [
+    {
+      "ttl": 1,
+      "address": "192.168.1.1",
+      "hostname": null,
+      "asn": null,
+      "network": null,
+      "lossPercent": 0.0,
+      "avgMilliseconds": 1.1,
+      "minMilliseconds": 1.0,
+      "maxMilliseconds": 1.2,
+      "jitterMilliseconds": 0.1,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        1.0,
+        1.2,
+        1.1
+      ]
+    },
+    {
+      "ttl": 2,
+      "address": "198.51.100.1",
+      "hostname": "edge1.fra.example.net",
+      "asn": "AS64500",
+      "network": "Example Transit",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 4.1,
+      "minMilliseconds": 4.0,
+      "maxMilliseconds": 4.3,
+      "jitterMilliseconds": 0.2,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        4.1,
+        4.3,
+        4.0
+      ]
+    },
+    {
+      "ttl": 3,
+      "address": "80.81.194.25",
+      "hostname": "example-net.fra.de-cix.net",
+      "asn": null,
+      "network": null,
+      "lossPercent": 0.0,
+      "avgMilliseconds": 6.2,
+      "minMilliseconds": 6.0,
+      "maxMilliseconds": 6.4,
+      "jitterMilliseconds": 0.3,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        6.2,
+        6.0,
+        6.4
+      ],
+      "exchange": {
+        "name": "DE-CIX Frankfurt",
+        "city": "Frankfurt",
+        "country": "DE",
+        "peeringdb": 31
+      }
+    },
+    {
+      "ttl": 4,
+      "address": "203.0.113.10",
+      "hostname": "www.example.net",
+      "asn": "AS64501",
+      "network": "Example Net",
+      "lossPercent": 0.0,
+      "avgMilliseconds": 6.9,
+      "minMilliseconds": 6.8,
+      "maxMilliseconds": 7.0,
+      "jitterMilliseconds": 0.1,
+      "sent": 3,
+      "received": 3,
+      "samples": [
+        6.8,
+        7.0,
+        6.9
+      ]
+    }
+  ],
+  "records": null,
+  "sources": null,
+  "probe": null,
+  "mtu": null,
+  "samples": [
+    6.8,
+    7.0,
+    6.9
+  ],
+  "interpretation": [],
+  "sentence": "Reached 203.0.113.10 in 4 hops, 6.9 ms round trip."
+}

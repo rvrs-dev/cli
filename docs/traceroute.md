@@ -28,6 +28,8 @@ Where it differs from Linux traceroute:
 - A router that rate-limits ICMP replies may answer only the first probe of its hop. `-z 0.2` spaces the probes out.
 - The classic output has traceroute's format (`host (address)  1.234 ms`, `* * *`, `!H`), but not byte for byte. Scripts should use `--json`.
 
+Hops are grouped by network, as in the app. A hop that answers from an internet exchange's peering LAN (an IX, or IXP) is grouped under the exchange, `DE-CIX Frankfurt · IX`. `+2` after a hop's address says two more addresses answered there, and `--json` lists them under `responders`. When this device's address, or a hop before the first public one, is in shared address space (100.64.0.0/10), a sentence says it suggests carrier-grade NAT on this line. The classic output has none of these.
+
 Exit codes: 0 when the run was made, whether or not the target answered. 1 when it couldn't be made, such as a name that didn't resolve. 2 for invalid arguments. 130 after a second Ctrl-C.
 
 ## A port: `-T -p`

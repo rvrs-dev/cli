@@ -27,13 +27,13 @@ A figure keeps its color on every chart, legend, tooltip and chip that names it.
 
 A state is how something stands. It is shown as a dot beside its label or as the tint of the value it judges, and never by color alone.
 
-| State        | Color | App          | Terminal | Where                                                                                                 |
-| ------------ | ----- | ------------ | -------- | ----------------------------------------------------------------------------------------------------- |
-| good         | green | `.green`     | green    | reached, ended, online, signed, Valid, resolvers agree                                                |
-| worth a look | amber | `.orange`    | yellow   | expired, answers differ, a round far over the hop's median, loss at a hop that later hops don't share |
-| problem      | red   | `.red`       | red      | failed, Invalid, broken DNSSEC, loss that reaches the destination                                     |
-| in progress  | blue  | `.blue`      | blue     | a run a node is making                                                                                |
-| none         | gray  | `.secondary` | dim      | requested, offline, paused, unknown                                                                   |
+| State        | Color | App          | Terminal | Where                                                                                                                                |
+| ------------ | ----- | ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| good         | green | `.green`     | green    | reached, ended, online, signed, Valid, resolvers agree                                                                               |
+| worth a look | amber | `.orange`    | yellow   | expired, answers differ, a round far over the hop's median, loss at a hop that later hops don't share, a hop whose responder changed |
+| problem      | red   | `.red`       | red      | failed, Invalid, broken DNSSEC, loss that reaches the destination                                                                    |
+| in progress  | blue  | `.blue`      | blue     | a run a node is making                                                                                                               |
+| none         | gray  | `.secondary` | dim      | requested, offline, paused, unknown                                                                                                  |
 
 - A warning is never stronger than the evidence, as the voice guide says. Loss at a middle hop with clean later hops is amber at most.
 - A scale that judges a figure uses green, amber and red, and states its steps where it is shown. The Overview's install strip is one. The CLI's latency is another: green under 50 ms, yellow from 50 to 150 ms, red above, in its output and in the Console's latency bars, at the user's request of 2026-11-15.

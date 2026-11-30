@@ -35,6 +35,8 @@ One word per thing, in every repo, document, screen, command and API field. The 
 | **hop** | One router on the path, numbered by TTL. | node, step |
 | **path** | The hops from the origin to the destination, in order. | route (a route is what BGP announces), trace |
 | **network** | The autonomous system a host belongs to: its ASN and name ("AS13335 Cloudflare"). | provider, ISP (unless it is one), owner |
+| **responder** | An address that answered at a hop. A hop has more than one when the path splits there or changes during a run. A responder change is another address answering 5 times in a row, which a route change or a balancing router can cause. | router (unless it is known to be one), route change |
+| **IX** | An internet exchange: a shared network where networks connect to each other. A hop that answers from an address of that network is at the IX. rvrs knows the exchanges PeeringDB lists. Docs may name it IXP once, so a search finds it. | IXP (in copy), exchange point, peering point |
 | **lookup** | Asking a directory about a name or address. A DNS run is a lookup. Reverse DNS and RIPEstat lookups add names and networks to hops and can be turned off. | enrichment, resolution |
 | **source** | One resolver that answered in a DNS run: the device's, a public one or the authoritative one. | server, origin |
 | **answer** | The records a source returned. | reply, response |

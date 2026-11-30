@@ -47,6 +47,10 @@ What rvrs adds to what was measured:
 - **Loss is red only when it reaches the end of the path.** A middle hop that drops replies while later hops are clean is likely rate-limiting them. rvrs shows that loss in gray and names the hop under the table. It needs two losses and 10% at a hop before it says so.
 - **A verdict on the destination** after 10 packets, with the thresholds the app uses.
 - **A strip of each hop's newest rounds** on a wide terminal: the height is the latency, a cross is a loss.
+- **Every address that answered at a hop.** `+2` after a hop's address says two more answered there. `--json` lists them under `responders`, the busiest first, with their replies.
+- **Responder changes.** When another address answers at a hop 5 times in a row while the hop wasn't balancing between addresses, the hop gets a yellow `↺` and a line under the table: "Hop 6 changed responder at round 140, from 198.51.100.1 to 198.51.100.9." A route change can cause it, and so can a balancing router, and probes without a fixed flow can't tell them apart. `--json` carries each change under `changes`. The rule is written down in `schema/README.md`.
+- **Internet exchanges.** A hop that answers from an exchange's peering LAN is grouped under the exchange, `DE-CIX Frankfurt · IX`, apart from the networks around it. rvrs reads the list of exchanges and their prefixes from api.rvrs.dev once a day, which takes it from PeeringDB, and matches addresses on this device.
+- **Carrier-grade NAT.** When this device's address, or a hop before the first public one, is in shared address space (100.64.0.0/10), a sentence says it suggests carrier-grade NAT on this line.
 
 Differences from the original:
 

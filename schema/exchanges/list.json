@@ -1,0 +1,36 @@
+{
+  "fetchedAt": "2026-11-30T03:00:00Z",
+  "source": "https://www.peeringdb.com",
+  "exchanges": [
+    {
+      "peeringdb": 31,
+      "name": "DE-CIX Frankfurt",
+      "city": "Frankfurt",
+      "country": "DE",
+      "prefixes": [
+        "80.81.192.0/21",
+        "2001:7f8::/64"
+      ]
+    },
+    {
+      "peeringdb": 26,
+      "name": "AMS-IX",
+      "city": "Amsterdam",
+      "country": "NL",
+      "prefixes": [
+        "80.249.208.0/21",
+        "2001:7f8:1::/64"
+      ]
+    },
+    {
+      "peeringdb": 18,
+      "name": "LINX LON1",
+      "city": "London",
+      "country": "GB",
+      "prefixes": [
+        "195.66.224.0/22",
+        "2001:7f8:4::/64"
+      ]
+    }
+  ]
+}
