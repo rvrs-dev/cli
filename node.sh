@@ -21,6 +21,10 @@
 # RVRS_NODE_LOCATION_PRECISION, RVRS_NODE_ALLOW, RVRS_NODE_LIMITS and RVRS_API (docs/node.md).
 # When none is set, the file stays as it is.
 #
+# On UniFi OS 2 or later, a firmware update rebuilds the system and keeps /data. There the binary,
+# the state and the settings live in /data/rvrs, `rvrs` in /usr/local/bin links to the binary, and
+# the service waits for /data to be mounted.
+#
 # RVRS_INSTALLER runs a local install.sh in place of the release's, and RVRS_INSTALL_ARCHIVE and
 # RVRS_INSTALL_SUMS reach it, which is how this is tested.
 set -eu
@@ -74,6 +78,20 @@ else
   fail "This machine has neither OpenRC nor systemd. In a container, use the image ghcr.io/rvrs-dev/rvrs. Elsewhere, install rvrs with install.sh and start rvrs node under your service manager."
 fi
 
+# Where the node lives. UniFi OS is told by ubnt-device-info and /data.
+unifi=0
+if [ "$init" = systemd ] && [ -d /data ] && command -v ubnt-device-info >/dev/null 2>&1; then
+  unifi=1
+  bindir=/data/rvrs/bin
+  home=/data/rvrs/lib
+  settings=/data/rvrs/node.env
+else
+  bindir=/usr/local/bin
+  home=/var/lib/rvrs
+  settings=/etc/rvrs/node.env
+fi
+state="$home/node"
+
 if [ "$uninstall" = 1 ]; then
   if [ "$init" = systemd ]; then
     systemctl disable --now "$service" >/dev/null 2>&1 || true
@@ -85,6 +103,9 @@ if [ "$uninstall" = 1 ]; then
     rm -f /etc/init.d/rvrs-node /etc/logrotate.d/rvrs-node /var/log/rvrs-node.log
   fi
   rm -rf /var/lib/rvrs /etc/rvrs
+  if [ "$unifi" = 1 ]; then
+    rm -rf /data/rvrs
+  fi
   # node.sh writes the file only where no group could open ICMP sockets, so that is undone too.
   if [ -f /etc/sysctl.d/60-rvrs-node.conf ]; then
     printf '1 0\n' >/proc/sys/net/ipv4/ping_group_range 2>/dev/null || true
@@ -106,7 +127,7 @@ if [ "$uninstall" = 1 ]; then
 fi
 
 token="$(printf '%s' "${RVRS_TOKEN:-}" | tr -d ' \t\r\n')"
-if [ -z "$token" ] && [ ! -s /var/lib/rvrs/node/token ]; then
+if [ -z "$token" ] && [ ! -s "$state/token" ]; then
   fail "A node needs its token. Make one at app.rvrs.dev under Installs, New Token, then run node.sh again with RVRS_TOKEN=<token> in front of sh."
 fi
 
@@ -150,46 +171,50 @@ if ! RVRS_INSTALL_DIR="$work/bin" sh "$work/install.sh" --without console --no-l
   cat "$work/install.log" >&2
   exit 1
 fi
-mkdir -p /usr/local/bin
-cp "$work/bin/rvrs" /usr/local/bin/.rvrs.new
-chmod 755 /usr/local/bin/.rvrs.new
+mkdir -p "$bindir"
+cp "$work/bin/rvrs" "$bindir/.rvrs.new"
+chmod 755 "$bindir/.rvrs.new"
 # A rename, so a node that is running keeps its binary until it restarts.
-mv -f /usr/local/bin/.rvrs.new /usr/local/bin/rvrs
-echo "Installed $(/usr/local/bin/rvrs --version) in /usr/local/bin"
+mv -f "$bindir/.rvrs.new" "$bindir/rvrs"
+if [ "$unifi" = 1 ]; then
+  mkdir -p /usr/local/bin
+  ln -sfn /data/rvrs/bin/rvrs /usr/local/bin/rvrs
+fi
+echo "Installed $("$bindir/rvrs" --version) in $bindir"
 
 if ! id "$user" >/dev/null 2>&1; then
   nologin="$(command -v nologin 2>/dev/null || echo /bin/false)"
   if command -v useradd >/dev/null 2>&1; then
-    useradd --system --user-group --home-dir /var/lib/rvrs --no-create-home --shell "$nologin" "$user"
+    useradd --system --user-group --home-dir "$home" --no-create-home --shell "$nologin" "$user"
   elif command -v adduser >/dev/null 2>&1; then
     grep -q "^$user:" /etc/group || addgroup -S "$user"
-    adduser -S -D -H -h /var/lib/rvrs -s "$nologin" -G "$user" "$user"
+    adduser -S -D -H -h "$home" -s "$nologin" -G "$user" "$user"
   else
     fail "Couldn't make the user rvrs. This system has neither useradd nor adduser."
   fi
   echo "Made the user rvrs, which the node runs as"
 fi
 
-mkdir -p /var/lib/rvrs/node
-chown "$user:$user" /var/lib/rvrs /var/lib/rvrs/node
-chmod 750 /var/lib/rvrs
-chmod 700 /var/lib/rvrs/node
+mkdir -p "$state"
+chown "$user:$user" "$home" "$state"
+chmod 750 "$home"
+chmod 700 "$state"
 if [ -n "$token" ]; then
-  (umask 077 && printf '%s\n' "$token" >/var/lib/rvrs/node/token.new)
-  chown "$user:$user" /var/lib/rvrs/node/token.new
-  mv -f /var/lib/rvrs/node/token.new /var/lib/rvrs/node/token
+  (umask 077 && printf '%s\n' "$token" >"$state/token.new")
+  chown "$user:$user" "$state/token.new"
+  mv -f "$state/token.new" "$state/token"
 fi
 
 if [ -n "$given" ]; then
-  mkdir -p /etc/rvrs
+  mkdir -p "$(dirname "$settings")"
   {
     echo "# The rvrs node's settings, read by the service rvrs-node when it starts."
     for name in $given; do
       eval "value=\$$name"
       printf "%s='%s'\n" "$name" "$value"
     done
-  } >/etc/rvrs/node.env.new
-  mv -f /etc/rvrs/node.env.new /etc/rvrs/node.env
+  } >"$settings.new"
+  mv -f "$settings.new" "$settings"
 fi
 
 # ICMP. The node opens an ICMP datagram socket, which net.ipv4.ping_group_range allows by
@@ -206,20 +231,28 @@ if awk '{ exit !($1 > $2) }' /proc/sys/net/ipv4/ping_group_range 2>/dev/null; th
 fi
 
 if [ "$init" = systemd ]; then
-  cat >/etc/systemd/system/rvrs-node.service <<'EOF'
+  # A plain file in /etc, never a link into /data: a Dream Machine SE mounts /data from its SSD
+  # after systemd has read its units.
+  {
+    cat <<'EOF'
 # Written by node.sh (rvrs.dev/node.sh). Running node.sh again writes it anew.
 [Unit]
 Description=rvrs node
 Documentation=https://rvrs.dev/docs
 Wants=network-online.target
 After=network-online.target
+EOF
+    if [ "$unifi" = 1 ]; then
+      echo "RequiresMountsFor=/data/rvrs"
+    fi
+    cat <<EOF
 
 [Service]
 User=rvrs
 Group=rvrs
-Environment=RVRS_HOME=/var/lib/rvrs
-EnvironmentFile=-/etc/rvrs/node.env
-ExecStart=/usr/local/bin/rvrs node --state /var/lib/rvrs/node
+Environment=RVRS_HOME=$home
+EnvironmentFile=-$settings
+ExecStart=$bindir/rvrs node --state $state
 Restart=always
 RestartSec=5
 AmbientCapabilities=CAP_NET_RAW
@@ -228,11 +261,12 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/rvrs
+ReadWritePaths=$home
 
 [Install]
 WantedBy=multi-user.target
 EOF
+  } >/etc/systemd/system/rvrs-node.service
   systemctl daemon-reload
   systemctl enable "$service" >/dev/null 2>&1
   systemctl restart "$service"

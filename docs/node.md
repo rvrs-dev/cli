@@ -6,24 +6,47 @@ A node opens every connection itself, so it needs no open port and works behind 
 
 ## Start a node
 
-1. Make a token at [app.rvrs.dev](https://app.rvrs.dev), under Installs, New Token. The token's name becomes the node's name.
-2. Start the node with it.
+Make a token at [app.rvrs.dev](https://app.rvrs.dev), under Installs, New Token. The token's name becomes the node's name. Then start the node with it in one of these ways.
+
+A node uses its own token and never the account of someone signed in on the same machine. Without a token it makes no call at all.
+
+### Shell
+
+On a machine that has rvrs, the node runs in the foreground until you stop it:
+
+```bash
+RVRS_TOKEN=<token> rvrs node
+```
+
+### Daemon
+
+On Linux with systemd or OpenRC, `node.sh` installs the [small build](build-features.md) and runs the node as a service under the user `rvrs`, with `CAP_NET_RAW` alone. The service starts again after a crash and at boot. Run it as root. Running it again updates rvrs and keeps the token. With `sh -s -- --uninstall` in place of `sh`, it removes the node.
+
+```bash
+curl -fsSL https://rvrs.dev/node.sh | RVRS_TOKEN=<token> sh
+```
+
+### Docker
 
 ```bash
 docker run -d --name rvrs-node --restart unless-stopped --network host \
   -e RVRS_TOKEN=<token> -v rvrs-node:/var/lib/rvrs ghcr.io/rvrs-dev/rvrs
 ```
 
-Without Docker, on a machine that has rvrs:
-
-```bash
-RVRS_TOKEN=<token> rvrs node
-```
-
 - `--network host` has the runs start from the machine's own address, with IPv6 where the machine has it. On Docker's bridge every run would start one hop further away, from 172.17.0.x, without IPv6.
 - The volume keeps the node's outbox and its copy of its schedules. Results that wait for the uplink outlast a restart, and so do the schedules.
 - The image is for x86_64 and arm64. It holds the [small build](build-features.md) and nothing else.
-- A node uses its own token and never the account of someone signed in on the same machine. Without a token it makes no call at all.
+
+### UniFi
+
+On a UniFi gateway with UniFi OS 2 or later, turn on SSH in the console's settings, then run `node.sh` as root:
+
+```bash
+ssh root@192.168.1.1
+curl -fsSL https://rvrs.dev/node.sh | RVRS_TOKEN=<token> sh
+```
+
+`node.sh` keeps the binary, the token, the outbox and the settings in `/data/rvrs`, which a firmware update keeps, and the service waits for `/data` to be mounted. Runs leave from the gateway's WAN, and on a gateway with two WANs, `-I` with the WAN's interface picks the line.
 
 ## Ask a node for a run
 
