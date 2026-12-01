@@ -79,6 +79,7 @@ The BGP tool's words. They are the industry's own; the table fixes which one rvr
 | **node's owner** | Whoever set a node up on its device and writes its settings there: its limits and its allowed ranges. An owner of a workspace is a role in the web app and may be someone else. | operator, host, admin |
 | **stop all nodes** | An owner or an admin holding every node of a workspace at once: their tokens are refused until the nodes are resumed, and none is revoked. A run is stopped by whoever asked for it. | pause, suspend, disable, kill switch, stop a fleet |
 | **schedule** | A run a node repeats at an interval: a tool, a target and where it runs, which is the nodes it names, the nodes a selector matches, or every node of the workspace. Each node keeps the schedules it runs and repeats them by itself. The runs it makes are scheduled runs. | check, monitor, job, cron |
+| **target list** | Anchors a group of nodes measures with MTR, kept the same for years: a regional list on the nodes of one region, and a worldwide list that every Observatory node measures. Each anchor becomes a schedule per address family on the list's selector, which only the list changes. | anchor set, target group, measurement group, monitor |
 | **alert** | The message sent when a scheduled run's result changes. | notification (those are the system's), alarm |
 
 ## Between a node and the API
