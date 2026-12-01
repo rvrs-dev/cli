@@ -9,8 +9,9 @@
 //! opens a socket, so the rules are tested without waiting:
 //!
 //! - An answer replaces the whole copy and sets every next start anew.
-//! - A run is due once. One the node can't start, at a limit or with the schedule's last run
-//!   still going, is left out and never made up.
+//! - A run is due once. One that finds the node at a limit waits for a place, for half the
+//!   interval at most, and the starts that wait go in the order they came due. One that waited
+//!   longer, or whose schedule's last run is still going, is left out and never made up.
 //! - An answer that puts a start less than half the interval after the schedule's last one has
 //!   that start left out.
 //! - A schedule that fails the node's own check is refused once, until the copy says something
@@ -194,7 +195,8 @@ pub struct Replaced {
 /// Why a due run was left out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeftOut {
-    /// The node is at one of its limits: runs at once, or runs a minute.
+    /// The node was at one of its limits, runs at once or runs a minute, for half the schedule's
+    /// interval.
     AtALimit,
     /// The schedule's last run is still going.
     StillGoing,
@@ -226,6 +228,10 @@ struct Kept {
     next: Instant,
     last_start: Option<Instant>,
     refused: bool,
+    /// When the start that waits for a place came due. Each place in the interval is fixed, so a
+    /// start that found the node at a limit and was left out at once would be left out on every
+    /// round while the same runs start shortly before it.
+    waiting: Option<Instant>,
 }
 
 /// The schedules a node holds and when each is due.
@@ -273,6 +279,7 @@ impl Schedules {
                 next: now + Duration::from_millis(random() % (entry.every_seconds.max(1) * 1000)),
                 last_start: None,
                 refused: false,
+                waiting: None,
                 entry: entry.clone(),
             })
             .collect();
@@ -349,6 +356,8 @@ impl Schedules {
                     last_start,
                     refused: was
                         .is_some_and(|kept| kept.refused && kept.entry.says_the_same(entry)),
+                    // A start that waited gives way to the place the answer sets.
+                    waiting: None,
                     entry: entry.clone(),
                 }
             })
@@ -420,30 +429,55 @@ impl Schedules {
 
     /// Everything that is due now, each schedule once. A run that starts is counted by `guard`
     /// as a run the node is making, and ends with [`Guard::finish`] and
-    /// [`Schedules::finished`].
+    /// [`Schedules::finished`]. A start that finds the node at a limit says nothing and is
+    /// looked at again on the next call, until it starts or has waited half its interval.
     pub fn due(&mut self, guard: &mut Guard, now: Instant) -> Vec<Due> {
         if self.held || self.good_until.is_none_or(|until| now >= until) {
             return Vec::new();
         }
         let mut due = Vec::new();
-        for kept in &mut self.kept {
-            if now < kept.next {
-                continue;
-            }
-            // The next start keeps the schedule's place in the interval. The starts a node
-            // missed while it did something else are passed over, never made up.
+        // The starts to look at, each with when it came due.
+        let mut order = Vec::new();
+        for (index, kept) in self.kept.iter_mut().enumerate() {
             let every = kept.entry.every();
-            let behind = now.duration_since(kept.next).as_nanos() / every.as_nanos().max(1);
-            let steps = u32::try_from(behind).unwrap_or(u32::MAX).saturating_add(1);
-            kept.next = kept
-                .next
-                .checked_add(every.saturating_mul(steps))
-                .unwrap_or(now + every);
+            if now >= kept.next {
+                // The next start keeps the schedule's place in the interval. The starts a node
+                // missed while it did something else are passed over, never made up.
+                let behind = now.duration_since(kept.next).as_nanos() / every.as_nanos().max(1);
+                let behind = u32::try_from(behind).unwrap_or(u32::MAX);
+                let came = kept
+                    .next
+                    .checked_add(every.saturating_mul(behind))
+                    .unwrap_or(now);
+                kept.next = came.checked_add(every).unwrap_or(now + every);
+                if kept.waiting.take().is_some() {
+                    let schedule = kept.entry.schedule.clone();
+                    let why = LeftOut::AtALimit;
+                    due.push(Due::LeftOut { schedule, why });
+                }
+                order.push((came, index));
+            } else if let Some(came) = kept.waiting {
+                if now.saturating_duration_since(came) >= every / 2 {
+                    kept.waiting = None;
+                    let schedule = kept.entry.schedule.clone();
+                    let why = LeftOut::AtALimit;
+                    due.push(Due::LeftOut { schedule, why });
+                } else {
+                    order.push((came, index));
+                }
+            }
+        }
+        // A start that waits for a place gets it before one that came due after it.
+        order.sort();
+        for (came, index) in order {
+            let kept = &mut self.kept[index];
             if kept.refused {
+                kept.waiting = None;
                 continue;
             }
             let schedule = kept.entry.schedule.clone();
             if self.going.contains(&schedule) {
+                kept.waiting = None;
                 let why = LeftOut::StillGoing;
                 due.push(Due::LeftOut { schedule, why });
                 continue;
@@ -451,6 +485,7 @@ impl Schedules {
             let request = kept.entry.request();
             match guard.admit(&request, now) {
                 Ok(admitted) => {
+                    kept.waiting = None;
                     kept.last_start = Some(now);
                     self.going.insert(schedule.clone());
                     due.push(Due::Start {
@@ -460,10 +495,10 @@ impl Schedules {
                     });
                 }
                 Err(Refusal::AtOnce { .. } | Refusal::PerMinute { .. }) => {
-                    let why = LeftOut::AtALimit;
-                    due.push(Due::LeftOut { schedule, why });
+                    kept.waiting = Some(came);
                 }
                 Err(refusal) => {
+                    kept.waiting = None;
                     kept.refused = true;
                     due.push(Due::Refuse {
                         schedule,
@@ -754,46 +789,181 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn a_run_is_left_out_while_the_node_is_at_a_limit() {
-        let now = Instant::now();
+    /// A guard that makes one run at a time, with that place taken by a run someone asked for.
+    fn one_place_taken(now: Instant) -> Guard {
         let limits = Limits {
             runs_at_once: 1,
-            runs_per_minute: 2,
             ..Limits::default()
         };
         let mut guard = Guard::new(limits, &FULL, Allowed::none());
-        let mut schedules = Schedules::none();
-        schedules.replace(&two(), now, WALL);
-        // A run someone asked for takes the node's one place.
         let asked = one("example.net", 60, 0).schedules[0].request();
         assert!(guard.admit(&asked, now).is_ok());
-        let at = now + Duration::from_millis(9_800);
+        guard
+    }
+
+    /// A copy of pings every `every` seconds, each a schedule id with its target and its first
+    /// start in milliseconds.
+    fn pings(every: u64, entries: &[(&str, &str, u64)]) -> Copy {
+        let schedules: Vec<Value> = entries
+            .iter()
+            .map(|(schedule, target, starts_in)| {
+                json!({
+                    "schedule": schedule, "tool": "ping", "target": target, "options": {},
+                    "everySeconds": every, "startsInMilliseconds": starts_in,
+                })
+            })
+            .collect();
+        Copy::read(&json!({ "version": "pings", "keepSeconds": 604_800, "schedules": schedules }))
+            .unwrap()
+    }
+
+    fn starts(due: &[Due]) -> Vec<&str> {
+        due.iter()
+            .filter_map(|due| match due {
+                Due::Start { schedule, .. } => Some(schedule.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_run_at_a_limit_waits_for_a_place_and_keeps_its_own() {
+        let now = Instant::now();
+        let mut guard = one_place_taken(now);
+        let mut schedules = Schedules::none();
+        schedules.replace(&one("example.com", 60, 10_000), now, WALL);
+        // The ping is due at 10 s, finds the place taken and waits without a word.
+        assert!(schedules.due(&mut guard, now + seconds(10)).is_empty());
+        assert!(schedules.due(&mut guard, now + seconds(13)).is_empty());
+        // The asked run ends at 15 s, and the ping starts then.
+        guard.finish();
         assert_eq!(
-            schedules.due(&mut guard, at),
+            started(&mut schedules, &mut guard, now + seconds(15)),
+            [PING]
+        );
+        // Its next start is at its own place in the interval, 70 s.
+        assert!(started(&mut schedules, &mut guard, now + seconds(69)).is_empty());
+        assert_eq!(
+            started(&mut schedules, &mut guard, now + seconds(70)),
+            [PING]
+        );
+    }
+
+    #[test]
+    fn a_run_that_waited_half_its_interval_is_left_out() {
+        let now = Instant::now();
+        let mut guard = one_place_taken(now);
+        let mut schedules = Schedules::none();
+        schedules.replace(&one("example.com", 60, 10_000), now, WALL);
+        assert!(schedules.due(&mut guard, now + seconds(10)).is_empty());
+        assert!(schedules.due(&mut guard, now + seconds(39)).is_empty());
+        assert_eq!(
+            schedules.due(&mut guard, now + seconds(40)),
             [Due::LeftOut {
                 schedule: PING.into(),
                 why: LeftOut::AtALimit
             }]
         );
-        // The schedule is not refused for it: its next run starts once there is room.
+        // The place frees. The run that was left out is not made up, and the schedule is not
+        // refused for it: the next one starts at its place.
         guard.finish();
-        assert!(schedules.due(&mut guard, at + seconds(1)).is_empty());
+        assert!(started(&mut schedules, &mut guard, now + seconds(41)).is_empty());
         assert_eq!(
-            started(&mut schedules, &mut guard, at + seconds(60)),
+            started(&mut schedules, &mut guard, now + seconds(70)),
             [PING]
         );
-        // Two starts in the last minute are all this node allows, so the MTR is left out too.
-        let mtr = now + Duration::from_millis(733_412);
-        assert!(guard.admit(&asked, mtr - seconds(1)).is_ok());
+    }
+
+    #[test]
+    fn a_run_at_the_limit_a_minute_starts_once_the_minute_has_room() {
+        let now = Instant::now();
+        let limits = Limits {
+            runs_per_minute: 1,
+            ..Limits::default()
+        };
+        let mut guard = Guard::new(limits, &FULL, Allowed::none());
+        let asked = one("example.net", 60, 0).schedules[0].request();
+        assert!(guard.admit(&asked, now).is_ok());
         guard.finish();
-        assert!(guard.admit(&asked, mtr - seconds(1)).is_ok());
+        let mut schedules = Schedules::none();
+        schedules.replace(&one("example.com", 600, 10_000), now, WALL);
+        assert!(schedules.due(&mut guard, now + seconds(10)).is_empty());
+        assert!(schedules
+            .due(&mut guard, now + Duration::from_millis(59_900))
+            .is_empty());
+        assert_eq!(
+            started(&mut schedules, &mut guard, now + seconds(60)),
+            [PING]
+        );
+    }
+
+    #[test]
+    fn runs_that_wait_start_in_the_order_they_came_due() {
+        const FIRST: &str = "0b6f2d4e-8a1c-4e3f-9b5d-7c2a1e0f3d4b";
+        const SECOND: &str = "5e9a3c1b-2d4f-4a6e-8c0b-1f3e5d7a9c2e";
+        let now = Instant::now();
+        let mut guard = one_place_taken(now);
+        let mut schedules = Schedules::none();
+        // The one that comes due later is first in the copy.
+        let copy = pings(
+            60,
+            &[
+                (SECOND, "example.org", 12_000),
+                (FIRST, "example.com", 10_000),
+            ],
+        );
+        schedules.replace(&copy, now, WALL);
+        assert!(schedules.due(&mut guard, now + seconds(10)).is_empty());
+        assert!(schedules.due(&mut guard, now + seconds(12)).is_empty());
         guard.finish();
-        let due = schedules.due(&mut guard, mtr);
-        assert!(due.contains(&Due::LeftOut {
-            schedule: MTR.into(),
-            why: LeftOut::AtALimit
-        }));
+        assert_eq!(
+            starts(&schedules.due(&mut guard, now + seconds(14))),
+            [FIRST]
+        );
+        guard.finish();
+        schedules.finished(FIRST);
+        assert_eq!(
+            starts(&schedules.due(&mut guard, now + seconds(20))),
+            [SECOND]
+        );
+    }
+
+    /// Seen on a node on 2026-12-01: of three pings every 600 s, two started at 527.7 s and
+    /// 528.2 s of the interval and the third at 530.6 s, on a node that makes 2 runs at once.
+    /// Left out at once, the third never ran. It starts when the first ping ends.
+    #[test]
+    fn a_run_whose_place_follows_two_others_starts_on_every_round() {
+        const A: &str = "6a9048ef-6d9d-4960-b51e-7f05509c1932";
+        const B: &str = "e31e8285-26b6-4f0d-a779-e6134080057e";
+        const C: &str = "88c5b2b7-73cd-4af9-8358-aeb5e431c746";
+        let copy = pings(
+            600,
+            &[
+                (A, "example.com", 527_700),
+                (B, "example.net", 528_200),
+                (C, "example.org", 530_600),
+            ],
+        );
+        let now = Instant::now();
+        let mut guard = guard();
+        let mut schedules = Schedules::none();
+        schedules.replace(&copy, now, WALL);
+        let at = |round: u64, milliseconds: u64| {
+            now + seconds(600 * round) + Duration::from_millis(milliseconds)
+        };
+        for round in 0..3 {
+            assert_eq!(starts(&schedules.due(&mut guard, at(round, 527_700))), [A]);
+            assert_eq!(starts(&schedules.due(&mut guard, at(round, 528_200))), [B]);
+            assert!(schedules.due(&mut guard, at(round, 530_600)).is_empty());
+            // The first ping ends after 9 s, and the third starts then.
+            guard.finish();
+            schedules.finished(A);
+            assert_eq!(starts(&schedules.due(&mut guard, at(round, 536_700))), [C]);
+            for schedule in [B, C] {
+                guard.finish();
+                schedules.finished(schedule);
+            }
+        }
     }
 
     #[test]

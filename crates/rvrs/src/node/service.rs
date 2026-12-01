@@ -897,8 +897,9 @@ impl Node {
         }
     }
 
-    /// Starts the scheduled runs that are due. A run is due once: one the node can't start now
-    /// is left out and never made up.
+    /// Starts the scheduled runs that are due. A run is due once: one that finds the node at a
+    /// limit waits for a place, for half its interval at most, and one that can't start after
+    /// that is left out and never made up.
     fn start_due(&mut self) {
         if self.ended.is_some() || self.paused_until.is_some() {
             return;
@@ -927,7 +928,7 @@ impl Node {
                 } => self.refuse_schedule(&refusal, &schedule, &request, now, self.revision),
                 Due::LeftOut { schedule, why } => match why {
                     LeftOut::AtALimit => self.say(&format!(
-                        "schedule {schedule}: left out, the node is at one of its limits"
+                        "schedule {schedule}: left out, the node was at one of its limits for half its interval"
                     )),
                     LeftOut::StillGoing => self.say(&format!(
                         "schedule {schedule}: left out, its last run is still going"
