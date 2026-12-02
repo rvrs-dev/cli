@@ -1643,7 +1643,7 @@
               "type": "string",
               "maxLength": 40
             },
-            "description": "The build features the node has: traceroute, ping, mtr, dns, bgp, iperf3, tcp (the TCP probe), mtu (the path MTU check), console. A reader keeps one it doesn't know."
+            "description": "The build features the node has: traceroute, ping, mtr, dns, bgp, iperf3, tcp (the TCP probe), mtu (the path MTU check), netflix (Netflix steering), console. A reader keeps one it doesn't know."
           },
           "families": {
             "type": "array",
@@ -1881,6 +1881,11 @@
           "lookups": {
             "type": "boolean",
             "description": "false leaves out reverse DNS and network lookups. Traceroute, ping and MTR."
+          },
+          "via": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "A service that names the server to measure: netflix asks fast.com for the line's Open Connect appliance. It needs the build feature of the same name. The target stays what was asked, and the report's steering names the server. Traceroute, ping and MTR."
           },
           "type": {
             "type": "string",

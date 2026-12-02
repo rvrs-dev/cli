@@ -23,6 +23,7 @@ pub mod resolve;
 pub mod responders;
 pub mod session;
 pub mod socket;
+pub mod steering;
 pub mod tcp;
 
 use std::net::IpAddr;

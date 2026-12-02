@@ -39,6 +39,7 @@ use rvrs_core::node::{
 use rvrs_core::node_config::NodeDeclaration;
 use rvrs_core::report::Report;
 use rvrs_core::resolve::{self, ResolveError};
+use rvrs_core::steering::{Missed, Netflix, Steered, Steering, Via};
 use rvrs_core::FamilyChoice;
 use serde_json::{json, Value};
 
@@ -88,6 +89,8 @@ pub type Make = Box<dyn Fn(&Admitted, Option<IpAddr>, &Arc<AtomicBool>) -> Run +
 pub type Resolve = Box<dyn Fn(&str, FamilyChoice) -> Result<IpAddr, ResolveError> + Send + Sync>;
 /// The address a packet toward a destination would leave from, and none without a route.
 pub type SourceToward = Box<dyn Fn(IpAddr) -> Option<IpAddr> + Send + Sync>;
+/// Asks a service which server it would steer this line to, over a family, within a time.
+pub type Steer = Box<dyn Fn(Via, FamilyChoice, Duration) -> Result<Steered, Missed> + Send + Sync>;
 
 /// How a run is made, how a name is resolved and which address a packet would leave from. The
 /// node uses the engines, the system's resolver and the system's routes. A test stands in for
@@ -96,6 +99,7 @@ pub struct Hands {
     pub make: Make,
     pub resolve: Resolve,
     pub source_toward: SourceToward,
+    pub steer: Steer,
 }
 
 impl Default for Hands {
@@ -104,8 +108,17 @@ impl Default for Hands {
             make: Box::new(runner::make),
             resolve: Box::new(resolve::resolve),
             source_toward: Box::new(resolve::source_toward),
+            steer: steer(),
         }
     }
+}
+
+/// The node's own asks: one fast.com for all its runs, so the token is read once a day.
+fn steer() -> Steer {
+    let netflix = Netflix::new();
+    Box::new(move |via, family, within| match via {
+        Via::Netflix => netflix.discover(family, within),
+    })
 }
 
 /// What the node was set up with.
@@ -758,16 +771,7 @@ impl Node {
         let sender = self.sender.clone();
         let revision = self.revision;
         std::thread::spawn(move || {
-            // The name is resolved once, here, and the address is checked before anything is
-            // sent. The engine gets the address.
-            let what =
-                match guard.destination(&admitted, |name, family| (hands.resolve)(name, family)) {
-                    Ok(destination) => Ok((hands.make)(&admitted, destination, &stop)),
-                    Err(Stopped::Refused(refusal)) => Err(refusal),
-                    Err(Stopped::Failed(why)) => {
-                        Ok(runner::failed(admitted.tool, &admitted.target, &why))
-                    }
-                };
+            let what = steered_run(&guard, &hands, admitted, &stop);
             let _ = sender.send(Event::Made(Box::new(Made {
                 request,
                 schedule,
@@ -1246,3 +1250,40 @@ pub fn run(settings: Settings) -> Ended {
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+/// Makes an admitted run: for a steered target, asks the service which server to measure first,
+/// within the run's own time. The name, the target's or the server's, is resolved once and the
+/// address is checked before anything is sent, and the engine gets the address.
+fn steered_run(
+    guard: &Guard,
+    hands: &Hands,
+    mut admitted: Admitted,
+    stop: &Arc<AtomicBool>,
+) -> Result<Run, Refusal> {
+    let mut steering = None;
+    let mut name = admitted.target.clone();
+    if let Some(via) = admitted.via {
+        let asked = Instant::now();
+        match (hands.steer)(via, admitted.family(), admitted.deadline) {
+            Ok(steered) => {
+                steering = Some(Steering::named(via, &steered));
+                name = steered.host;
+                admitted.deadline = admitted.deadline.saturating_sub(asked.elapsed());
+            }
+            Err(missed) => {
+                let mut run = runner::failed(admitted.tool, &admitted.target, missed.sentence(via));
+                run.steering = Some(Steering::missed(via, missed));
+                return Ok(run);
+            }
+        }
+    }
+    let mut run = match guard.destination_of(&admitted, &name, |name, family| {
+        (hands.resolve)(name, family)
+    }) {
+        Ok(destination) => (hands.make)(&admitted, destination, stop),
+        Err(Stopped::Refused(refusal)) => return Err(refusal),
+        Err(Stopped::Failed(why)) => runner::failed(admitted.tool, &admitted.target, &why),
+    };
+    run.steering = steering;
+    Ok(run)
+}

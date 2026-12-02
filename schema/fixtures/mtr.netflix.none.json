@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "mt7nfn",
+  "tool": "MTR",
+  "target": "fast.com",
+  "address": null,
+  "family": null,
+  "startedAt": "2026-12-02T09:00:00Z",
+  "origin": {
+    "kind": "device",
+    "node": null,
+    "install": null,
+    "sourceAddress": null,
+    "publicAddress": null
+  },
+  "outcome": "failed",
+  "summary": "Failed",
+  "error": "fast.com named no Open Connect appliance.",
+  "measured": [],
+  "hops": [],
+  "records": null,
+  "sources": null,
+  "probe": null,
+  "mtu": null,
+  "samples": null,
+  "interpretation": [],
+  "sentence": "fast.com named no Open Connect appliance.",
+  "steering": {
+    "by": "netflix",
+    "host": null,
+    "place": null,
+    "failed": "none"
+  }
+}

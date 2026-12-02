@@ -10,6 +10,7 @@ One word per thing, in every repo, document, screen, command and API field. The 
 | **target** | What the person typed: a name or an address, with a port where the tool takes one. | destination (before it resolves), endpoint, URL |
 | **host** | A name or address rvrs knows something about: a hop, a favorite, a resolver. A target is the host a run aims at. | node, server (unless it is one) |
 | **destination** | The address a target resolved to, and the last hop of a path that reached it. | target (after it resolves) |
+| **steering** | How a service picks the server a line reaches: by DNS, by anycast, or by naming it in an answer, as Netflix does through fast.com. A run steered by a service measures the server it named. | redirect, mapping |
 | **anchor** | A target at a known place that stays the same for years: a host with a unicast address, often a RIPE Atlas anchor. Observatory nodes measure regional anchors, in their metro and country and across the nearest borders, and worldwide anchors, the same for every node. | landmark, beacon, reference server, node (a node makes runs) |
 | **run** | One tool, against one target, from one origin, once. Everything rvrs saves, lists, shares and uploads is a run. A traceroute run may be called a trace, a DNS run a lookup and an iperf3 run a test where that reads better. The general word is always run. | job, session, measurement, check, scan |
 | **result** | What a run measured, as a person reads it: the hop table, the chart, the records. | output (except for a command's text), response |
@@ -79,7 +80,7 @@ The BGP tool's words. They are the industry's own; the table fixes which one rvr
 | **node's owner** | Whoever set a node up on its device and writes its settings there: its limits and its allowed ranges. An owner of a workspace is a role in the web app and may be someone else. | operator, host, admin |
 | **stop all nodes** | An owner or an admin holding every node of a workspace at once: their tokens are refused until the nodes are resumed, and none is revoked. A run is stopped by whoever asked for it. | pause, suspend, disable, kill switch, stop a fleet |
 | **schedule** | A run a node repeats at an interval: a tool, a target and where it runs, which is the nodes it names, the nodes a selector matches, or every node of the workspace. Each node keeps the schedules it runs and repeats them by itself. The runs it makes are scheduled runs. | check, monitor, job, cron |
-| **target list** | Anchors a group of nodes measures with MTR, kept the same for years: a regional list on the nodes of one region, and a worldwide list that every Observatory node measures. Each anchor becomes a schedule per address family on the list's selector, which only the list changes. | anchor set, target group, measurement group, monitor |
+| **target list** | Targets a group of nodes measures with MTR, kept for years: anchors, or the services people use. A regional list runs on the nodes of one region, a worldwide list and the lists of services on every Observatory node. Each target becomes a schedule per address family on the list's selector, which only the list changes. | anchor set, target group, measurement group, monitor |
 | **alert** | The message sent when a scheduled run's result changes. | notification (those are the system's), alarm |
 
 ## Between a node and the API

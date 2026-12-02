@@ -520,6 +520,9 @@ pub struct Run {
     /// The interface the probes were bound to, when the person named one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interface: Option<String>,
+    /// A target a service steered: the server it named, or why it named none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steering: Option<crate::steering::Steering>,
 }
 
 /// Shared address space, 100.64.0.0/10 (RFC 6598): what carrier-grade NAT puts between a line
@@ -562,6 +565,7 @@ impl Run {
             carries: BTreeMap::new(),
             tos: None,
             interface: None,
+            steering: None,
         }
     }
 

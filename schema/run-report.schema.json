@@ -604,6 +604,47 @@
     "sentence": {
       "type": "string",
       "description": "The result as one plain sentence."
+    },
+    "steering": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A target a service steered, set by a run's via option: the service named the server the run measured, and target stays what was asked. Absent for a target that wasn't steered. A run whose service named no server sent no probe: its outcome is failed, measured is empty, and failed says why. A reader keeps such a run out of latency and loss.",
+      "required": [
+        "by"
+      ],
+      "properties": {
+        "by": {
+          "type": "string",
+          "description": "The service, by its via word: netflix. A reader treats a word it doesn't know as a service it can't name.",
+          "maxLength": 40
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The host name the service named, such as an Open Connect appliance's under .oca.nflxvideo.net. null when it named none.",
+          "maxLength": 253
+        },
+        "place": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The server's place as the service gave it: \"Aarhus, DK\".",
+          "maxLength": 100
+        },
+        "failed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the service named no server: unavailable (no answer in time, an error, or an answer in a shape the maker couldn't read) or none (it answered and named no server the maker takes). Absent when it named one.",
+          "maxLength": 40
+        }
+      }
     }
   }
 }

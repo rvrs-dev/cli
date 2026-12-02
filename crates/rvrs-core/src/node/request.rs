@@ -13,6 +13,7 @@ use serde_json::{Map, Value};
 
 use crate::engine::{MtrOptions, Options, PingOptions, SendOptions};
 use crate::model::Tool;
+use crate::steering::Via;
 use crate::FamilyChoice;
 
 use super::address::{is_local_name, Allowed};
@@ -66,7 +67,7 @@ fn prose(tool: Tool) -> &'static str {
 
 /// Every option of version 1 with the tools that take it. A test holds this list against the
 /// table on the protocol's page.
-pub const OPTIONS: [(&str, &[&str]); 15] = [
+pub const OPTIONS: [(&str, &[&str]); 16] = [
     ("family", &["traceroute", "ping", "mtr"]),
     ("rounds", &["traceroute", "mtr"]),
     ("packets", &["ping"]),
@@ -80,6 +81,7 @@ pub const OPTIONS: [(&str, &[&str]); 15] = [
     ("interface", &["traceroute", "ping", "mtr"]),
     ("mtu", &["traceroute"]),
     ("lookups", &["traceroute", "ping", "mtr"]),
+    ("via", &["traceroute", "ping", "mtr"]),
     ("type", &["dns"]),
     ("resolver", &["dns"]),
 ];
@@ -151,6 +153,9 @@ pub struct Admitted {
     /// When the node ends the run, whatever it has measured by then. Every tool has one, the
     /// lookups included.
     pub deadline: Duration,
+    /// The service that names the server this run measures, for a steered target. The target is
+    /// then the name the person asked for, and the server is the one the service names.
+    pub via: Option<Via>,
 }
 
 impl Admitted {
@@ -205,6 +210,14 @@ pub fn check(
     asked.known()?;
 
     let lookups = asked.flag("lookups")?.unwrap_or(true);
+    let via = asked.via()?;
+    if let Some(via) = via {
+        if !has(via.feature()) {
+            return Err(Refusal::Tool {
+                tool: via.prose().into(),
+            });
+        }
+    }
     let family = asked.family()?;
     let send = asked.send()?;
     let (plan, packets, milliseconds) = match tool {
@@ -366,6 +379,7 @@ pub fn check(
         packets,
         seconds,
         deadline: Duration::from_secs(u64::from(limits.seconds_per_run)),
+        via,
     })
 }
 
@@ -487,6 +501,17 @@ impl Asked<'_> {
             None => Ok(None),
             Some(Value::Bool(flag)) => Ok(Some(*flag)),
             Some(_) => Err(self.wrong(option, "true or false")),
+        }
+    }
+
+    fn via(&self) -> Result<Option<Via>, Refusal> {
+        match self.options.get("via") {
+            None => Ok(None),
+            Some(value) => value
+                .as_str()
+                .and_then(Via::parse)
+                .map(Some)
+                .ok_or_else(|| self.wrong("via", "netflix")),
         }
     }
 

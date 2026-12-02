@@ -111,6 +111,8 @@ What a node does with a schedule:
 - A schedule you pause or delete ends on a node when the node next reads its schedules, and so does one whose selector the node no longer matches. No further run of it starts, and a run of it that is going is stopped and sent with what it measured, with the outcome `stopped`.
 - A copy is good for 7 days without the API. After that the node starts no scheduled run until it has read its schedules again. A restart doesn't start the 7 days over: the node writes the copy's age beside the copy and starts with what is left. A kept copy that doesn't say its age is not used.
 
+A schedule can name a service that picks the server to measure, which only the web app and the API set today: `via: netflix` on a traceroute, ping or MTR to `fast.com`. Before each run the node asks fast.com which Open Connect appliance would serve its line, as fast.com's page does, and measures that appliance. It asks fast.com and api.fast.com over HTTPS and nothing else, takes only a host under `.oca.nflxvideo.net`, and checks that host as it checks any target, so an appliance at an address the node refuses is never probed. The asks count against the run's time, for 10 seconds at most, and no speed test runs. When fast.com names no appliance, the run ends `failed`, sends nothing and measures nothing, and its report says why. A node needs rvrs 0.19 or newer and its build's `netflix` build feature, and the API hands such a schedule to no other node.
+
 ## What the owner sets
 
 Whoever starts the node sets these, as flags of `rvrs node` or in the environment. The API can change none of them.

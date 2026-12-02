@@ -1,6 +1,6 @@
 # Build features
 
-A build of rvrs is made of build features: the tools, the TCP probe, the path MTU check and the Console. The installer puts the full build in place, with every build feature. A build can leave some out, which makes the binary smaller for a server or for a router with little flash.
+A build of rvrs is made of build features: the tools, the TCP probe, the path MTU check, Netflix steering and the Console. The installer puts the full build in place, with every build feature. A build can leave some out, which makes the binary smaller for a server or for a router with little flash.
 
 ```bash
 curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
@@ -15,6 +15,7 @@ curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
 | `bgp` | `rvrs bgp` |
 | `tcp` | The TCP probe, `rvrs traceroute -T`. It works inside traceroute |
 | `mtu` | The path MTU check, `rvrs traceroute --mtu`. It works inside traceroute |
+| `netflix` | Netflix steering: a node's runs with `via: netflix` measure the Open Connect appliance fast.com names for its line |
 | `console` | The Console, `rvrs` with no command |
 
 `rvrs status` lists the build features a build has. `rvrs --version` ends with what it leaves out:

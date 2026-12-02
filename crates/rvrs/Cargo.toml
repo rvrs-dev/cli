@@ -15,7 +15,7 @@ path = "src/main.rs"
 # without some.
 # A node names the ones it has in its heartbeat, so a name never changes. Keep `default` on one
 # line: scripts/build.sh and rvrs update read it.
-default = ["traceroute", "ping", "mtr", "dns", "bgp", "tcp", "mtu", "console"]
+default = ["traceroute", "ping", "mtr", "dns", "bgp", "tcp", "mtu", "netflix", "console"]
 traceroute = []
 ping = []
 mtr = []
@@ -23,6 +23,7 @@ dns = []
 bgp = []
 tcp = ["traceroute"]
 mtu = ["traceroute"]
+netflix = []
 console = ["dep:ratatui"]
 
 [dependencies]

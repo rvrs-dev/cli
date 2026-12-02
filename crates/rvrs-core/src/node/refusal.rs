@@ -277,6 +277,7 @@ impl Refusal {
             samples: None,
             interpretation: Vec::new(),
             sentence: self.sentence(node),
+            steering: None,
         }
     }
 
