@@ -24,6 +24,7 @@ Every surface shows a run it didn't make from the report alone. The CLI does it 
 - Tags and location are the origin's. A reader shows them where that helps, such as a column for a tag or the place beside a node's name, and never requires them. A run without them is whole. A reader that can't read the shape it finds leaves them out and shows the run. A precision it doesn't know is read as `city`.
 - A hop's `exchange` names the internet exchange its address is on, and a reader groups the hop under it, apart from the networks around it. A responder with an exchange of its own names it beside that responder.
 - `responders` lists every address that answered at a hop. A reader shows the hop by its `address` and lists the rest where it shows a hop's details. `changes` are a hop's responder changes, which a reader states as they are: another address answered from that round on. A reader never works them out again from samples, and never calls them a route change.
+- `steering` names the service that chose the server a run measured, its host and its place. A reader shows the host beside the address, since `target` stays what was asked. A report whose `steering.failed` is set sent no probe and measured nothing, so a reader keeps it out of latency, loss and failed runs, and counts it as the service not naming a server.
 - Not in a report today: the DNS delegation path, a BGP lookup's paths, prefixes and history, and iperf3's intervals. Running the tool again on this device brings them.
 
 ## What points to a home
@@ -65,6 +66,10 @@ A balancing router and a route change both make a responder change, and probes w
 
 `exchanges/exchanges.schema.json` is the list of internet exchanges the rvrs API serves at `GET /v1/exchanges`: each exchange's PeeringDB id, name, city, country and peering LAN prefixes, read from PeeringDB once a day. A device reads the list at most once a day and matches a hop's address against it, the longest prefix that holds the address, so no address leaves the device for it. The API fills `exchange` into the hops and responders of every run it stores that lack it, so a run from a node or an older version carries it too.
 
+## Steered targets
+
+A node asked for a run with the option `via` asks a service which server would serve its line, then measures that server ([the node protocol](node-protocol/README.md), What a run is). Netflix is the one service: `via: "netflix"` asks fast.com, and the server is the Open Connect appliance it names. `steering` in the report is `{ "by": "netflix", "host": "…", "place": "Aarhus, DK" }`, and `address` is the appliance's. When fast.com names none, the report says `failed`: `unavailable` when fast.com didn't answer in time, answered with an error or in a shape the node couldn't read, `none` when it named no appliance under `.oca.nflxvideo.net`. Such a run ends `failed`, with `measured` empty, and nothing was sent. `mtr.netflix.json` is a steered MTR over TCP and `mtr.netflix.none.json` one whose discovery named no appliance.
+
 ## Tags and location
 
 `origin.tags` and `origin.location` are the origin's tags and location as they were when the run was stored. A tag is a key and a value, as in `isp=telia`, at most 20 per origin. A location is `lat`, `lon`, an optional `place` and a `precision` (`exact`, `area` or `city`) that says how many digits of the coordinates were kept.
@@ -76,7 +81,7 @@ A balancing router and a route change both make a responder change, and probes w
 
 ## Where it is checked
 
-`cargo test` checks that every field of a report and of each fixture is one the schema names, that the rule for responder changes finds what `responder-changes.json` says, that each fixture is read and written back unchanged, and that each becomes a run every look can draw. `traceroute.json`, `mtr.json` and `bgp.json` are the reports of runs the tests build, so they can't drift (`RVRS_WRITE_FIXTURES=1 cargo test` rewrites them). The iOS app's tests read copies of the same files. The rvrs API reads the same fixtures against its own copy of the shape.
+`cargo test` checks that every field of a report and of each fixture is one the schema names, that the rule for responder changes finds what `responder-changes.json` says, that each fixture is read and written back unchanged, and that each becomes a run every look can draw. `traceroute.json`, `mtr.json`, `bgp.json` and `mtr.netflix.none.json` are the reports of runs the tests build, so they can't drift (`RVRS_WRITE_FIXTURES=1 cargo test` rewrites them). The iOS app's tests read copies of the same files. The rvrs API reads the same fixtures against its own copy of the shape.
 
 ## The node protocol
 

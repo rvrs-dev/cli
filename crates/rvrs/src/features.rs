@@ -32,7 +32,7 @@ pub struct Feature {
 }
 
 /// Every build feature this version knows, in the order a node lists them.
-pub const ALL: [Feature; 8] = [
+pub const ALL: [Feature; 9] = [
     Feature {
         name: "traceroute",
         title: "traceroute",
@@ -81,6 +81,13 @@ pub const ALL: [Feature; 8] = [
         about: "rvrs traceroute --mtu",
         needs: &["traceroute"],
         included: cfg!(feature = "mtu"),
+    },
+    Feature {
+        name: "netflix",
+        title: "Netflix steering",
+        about: "a node's runs to the Open Connect appliance fast.com names",
+        needs: &[],
+        included: cfg!(feature = "netflix"),
     },
     Feature {
         name: "console",
@@ -458,7 +465,7 @@ mod tests {
         assert_eq!(parse_list("bgp console").unwrap(), vec!["bgp", "console"]);
         let error = parse_list("consol").unwrap_err();
         assert!(error.contains("\u{201C}consol\u{201D}"), "{error}");
-        assert!(error.contains("mtu and console"), "{error}");
+        assert!(error.contains("netflix and console"), "{error}");
         assert!(parse_list(" , ").is_err());
     }
 

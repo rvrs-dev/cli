@@ -13,16 +13,18 @@ use std::time::{Duration, Instant};
 
 use rvrs_core::model::{Outcome, Run};
 use rvrs_core::node::address::Allowed;
+use rvrs_core::node::refusal::Refusal;
 use rvrs_core::node::setup::Secret;
 use rvrs_core::node::{Guard, Limits};
 use rvrs_core::node_config::NodeDeclaration;
+use rvrs_core::steering::{Missed, Steered, Via};
 use rvrs_core::FamilyChoice;
 use serde_json::{json, Value};
 
 use super::super::api::Api;
 use super::super::kept::KeptCopy;
 use super::super::outbox::Outbox;
-use super::{run, Ended, Hands, Settings};
+use super::{run, steered_run, Ended, Hands, Settings};
 
 fn fixture(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -362,6 +364,7 @@ fn lasting(long: Duration) -> Hands {
             IpAddr::V4(_) => Some("192.168.1.20".parse().unwrap()),
             IpAddr::V6(_) => None,
         }),
+        steer: Box::new(|_, _, _| Err(Missed::Unavailable)),
     }
 }
 
@@ -1350,4 +1353,182 @@ fn a_run_is_left_out_while_the_schedules_last_one_is_still_going() {
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(fake.calls_to("/v1/runs").len(), 1);
     started.stop();
+}
+
+/// A run with `via: netflix`, admitted by a node whose build has `features`.
+fn steered_request(features: &[&str]) -> Result<rvrs_core::node::request::Admitted, Refusal> {
+    let request = rvrs_core::node::request::Request {
+        run: RUN.into(),
+        attempt: 1,
+        tool: "mtr".into(),
+        target: "fast.com".into(),
+        options:
+            json!({ "via": "netflix", "rounds": 10, "probe": { "protocol": "tcp", "port": 443 } })
+                .as_object()
+                .unwrap()
+                .clone(),
+    };
+    Guard::new(Limits::default(), features, Allowed::none()).admit(&request, Instant::now())
+}
+
+const FULL: [&str; 4] = ["mtr", "tcp", "ping", "netflix"];
+
+/// Hands that answer the steer with `steered`, resolve every name to `address` and keep what the
+/// run was handed.
+fn steering_hands(
+    steered: Result<Steered, Missed>,
+    address: &'static str,
+    seen: Arc<Mutex<Vec<String>>>,
+) -> Hands {
+    let resolved = Arc::clone(&seen);
+    let made = Arc::clone(&seen);
+    Hands {
+        make: Box::new(move |admitted, destination, _stop| {
+            made.lock().unwrap().push(format!(
+                "make {} {}",
+                destination.map(|d| d.to_string()).unwrap_or_default(),
+                admitted.deadline.as_millis()
+            ));
+            let mut run = Run::new(admitted.tool, &admitted.target, FamilyChoice::Auto, 0, 0);
+            run.destination = destination;
+            run.outcome = Some(Outcome::Reached);
+            run
+        }),
+        resolve: Box::new(move |name, _| {
+            resolved.lock().unwrap().push(format!("resolve {name}"));
+            Ok(address.parse().unwrap())
+        }),
+        source_toward: Box::new(|_| None),
+        steer: Box::new(move |via, _, _| {
+            assert_eq!(via, Via::Netflix);
+            std::thread::sleep(Duration::from_millis(50));
+            steered.clone()
+        }),
+    }
+}
+
+fn appliance() -> Steered {
+    Steered {
+        host: "ipv4-c001-xyz001-example-isp.1.oca.nflxvideo.net".into(),
+        place: Some("Aarhus, DK".into()),
+    }
+}
+
+#[test]
+fn a_steered_run_measures_the_appliance_the_service_named() {
+    let admitted = steered_request(&FULL).unwrap();
+    let deadline = admitted.deadline.as_millis();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let hands = steering_hands(Ok(appliance()), "1.1.1.1", Arc::clone(&seen));
+    let guard = Guard::new(Limits::default(), &FULL, Allowed::none());
+    let run = steered_run(&guard, &hands, admitted, &Arc::new(AtomicBool::new(false))).unwrap();
+    let seen = seen.lock().unwrap().clone();
+    assert_eq!(
+        seen[0],
+        "resolve ipv4-c001-xyz001-example-isp.1.oca.nflxvideo.net"
+    );
+    // The engine gets the checked address, and the ask counted against the run's time.
+    let (address, left) = seen[1]
+        .strip_prefix("make ")
+        .unwrap()
+        .split_once(' ')
+        .unwrap();
+    assert_eq!(address, "1.1.1.1");
+    assert!(left.parse::<u128>().unwrap() <= deadline - 50);
+    let report = rvrs_core::report::Report::of(&run);
+    assert_eq!(report.target, "fast.com");
+    assert_eq!(report.address.as_deref(), Some("1.1.1.1"));
+    let steering = serde_json::to_value(&report).unwrap()["steering"].clone();
+    assert_eq!(
+        steering,
+        json!({
+            "by": "netflix",
+            "host": "ipv4-c001-xyz001-example-isp.1.oca.nflxvideo.net",
+            "place": "Aarhus, DK"
+        })
+    );
+}
+
+#[test]
+fn an_appliance_at_an_address_the_node_refuses_is_never_probed() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let hands = steering_hands(Ok(appliance()), "192.168.1.5", Arc::clone(&seen));
+    let guard = Guard::new(Limits::default(), &FULL, Allowed::none());
+    let refused = steered_run(
+        &guard,
+        &hands,
+        steered_request(&FULL).unwrap(),
+        &Arc::new(AtomicBool::new(false)),
+    );
+    assert!(matches!(refused, Err(Refusal::Resolved { .. })));
+    assert!(!seen
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|line| line.starts_with("make")));
+
+    // A name of the node's own network is refused before it is looked up.
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let local = Steered {
+        host: "router.local".into(),
+        place: None,
+    };
+    let hands = steering_hands(Ok(local), "1.1.1.1", Arc::clone(&seen));
+    let refused = steered_run(
+        &guard,
+        &hands,
+        steered_request(&FULL).unwrap(),
+        &Arc::new(AtomicBool::new(false)),
+    );
+    assert!(refused.is_err());
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_discovery_that_failed_sends_nothing_and_measures_nothing() {
+    for (missed, word, sentence) in [
+        (
+            Missed::None,
+            "none",
+            "fast.com named no Open Connect appliance.",
+        ),
+        (
+            Missed::Unavailable,
+            "unavailable",
+            "fast.com didn't answer.",
+        ),
+    ] {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let hands = steering_hands(Err(missed), "1.1.1.1", Arc::clone(&seen));
+        let guard = Guard::new(Limits::default(), &FULL, Allowed::none());
+        let run = steered_run(
+            &guard,
+            &hands,
+            steered_request(&FULL).unwrap(),
+            &Arc::new(AtomicBool::new(false)),
+        )
+        .unwrap();
+        assert!(seen.lock().unwrap().is_empty(), "nothing resolved or made");
+        let report = rvrs_core::report::Report::of(&run);
+        assert_eq!(report.outcome, "failed");
+        assert_eq!(report.error.as_deref(), Some(sentence));
+        assert!(report.measured.is_empty());
+        assert_eq!(report.samples, None);
+        let steering = serde_json::to_value(&report).unwrap()["steering"].clone();
+        assert_eq!(
+            steering,
+            json!({ "by": "netflix", "host": null, "place": null, "failed": word })
+        );
+    }
+}
+
+#[test]
+fn a_build_without_netflix_steering_refuses_the_run() {
+    let refused = steered_request(&["mtr", "tcp"]).unwrap_err();
+    assert_eq!(
+        refused,
+        Refusal::Tool {
+            tool: "Netflix steering".into()
+        }
+    );
 }

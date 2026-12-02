@@ -83,7 +83,7 @@ A heartbeat says what the node is. The API learns from it what to show a person 
 | `protocol` | The revision of this protocol the node knows, `2` today. A verdict or an event the node has to act on raises it, and the API sends a node none its revision lacks. Revision 2 is a node that keeps schedules |
 | `system` | `os` and `arch`, as in `linux` and `aarch64` |
 | `boot` | A random word the node makes each time it starts, so the API sees a restart |
-| `features` | The build features the node has: `traceroute`, `ping`, `mtr`, `dns`, `bgp`, `iperf3`, `tcp` (the TCP probe), `mtu` (the path MTU check), `console` |
+| `features` | The build features the node has: `traceroute`, `ping`, `mtr`, `dns`, `bgp`, `iperf3`, `tcp` (the TCP probe), `mtu` (the path MTU check), `netflix` (Netflix steering), `console` |
 | `families` | The address families the node had a route to the internet for when it made the heartbeat: `IPv4` and `IPv6`, the words a run's `family` option takes. Optional |
 | `limits` | What the node allows itself, whatever it is asked: `runsAtOnce`, `runsPerMinute`, `packetsPerRun` (probes, which a DNS or a BGP lookup sends none of), `secondsPerRun` (every tool), `reportBytes` |
 | `outbox` | `waiting` (runs not sent yet), `dropped` (runs given up since this start) and `keeps` (`disk` or `memory`) |
@@ -200,10 +200,13 @@ Before it starts a run, the node checks it against what it is and what it allows
 | `interface` | traceroute, ping, mtr | `-i`, `-I` | The interface to send through, one the node has |
 | `mtu` | traceroute | `--mtu` | `true` finds the path MTU once the trace is done |
 | `lookups` | traceroute, ping, mtr | `-n` | `false` leaves out reverse DNS and network lookups |
+| `via` | traceroute, ping, mtr | None, a node's only | A service that names the server to measure, `netflix`, which needs the build feature of the same name. The target stays what was asked |
 | `type` | dns | The type | The record type, `A` when left out |
 | `resolver` | dns | `--resolver` | A resolver of the person's own, asked beside the others |
 
 A BGP lookup takes no options. iperf3 gets its options when the CLI has the tool.
+
+With `via`, the node asks the service which server would serve its line before anything is sent. For `netflix` it asks fast.com and api.fast.com over HTTPS, as fast.com's page does, and takes the first appliance whose host name ends in `.oca.nflxvideo.net`. That host is then checked, resolved and checked again as any target is, so a service never sends a node anywhere its own checks refuse. The asks count against the run's time, for 10 seconds at most, and the node never fetches the speed test. When no server is named, the run ends `failed` with nothing sent and nothing measured, and its report's `steering.failed` says why (`schema/README.md`, Steered targets).
 
 A run on a node always ends on its own. Ping and MTR, which go on until stopped on a device, send 10 packets or rounds when the request names no number.
 

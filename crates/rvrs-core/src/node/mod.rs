@@ -267,12 +267,30 @@ impl Guard {
     where
         Resolve: FnOnce(&str, FamilyChoice) -> Result<IpAddr, ResolveError>,
     {
+        self.destination_of(admitted, &admitted.target, resolve)
+    }
+
+    /// The address of `name` for an admitted run, resolved and checked as [`Guard::destination`]
+    /// does. A steered run passes the server the service named, which is checked as a target is
+    /// before it is resolved, so a service never sends a node anywhere its checks would refuse.
+    pub fn destination_of<Resolve>(
+        &self,
+        admitted: &Admitted,
+        name: &str,
+        resolve: Resolve,
+    ) -> Result<Option<IpAddr>, Stopped>
+    where
+        Resolve: FnOnce(&str, FamilyChoice) -> Result<IpAddr, ResolveError>,
+    {
         if !admitted.probes() {
             return Ok(None);
         }
-        let address = resolve(&admitted.target, admitted.family())
-            .map_err(|error| Stopped::Failed(error.to_string()))?;
-        request::resolved(&admitted.target, address, &self.allowed)
+        if name != admitted.target {
+            request::target(admitted.tool, name, &self.allowed).map_err(Stopped::Refused)?;
+        }
+        let address =
+            resolve(name, admitted.family()).map_err(|error| Stopped::Failed(error.to_string()))?;
+        request::resolved(name, address, &self.allowed)
             .map(Some)
             .map_err(Stopped::Refused)
     }

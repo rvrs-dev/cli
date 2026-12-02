@@ -336,6 +336,10 @@ pub struct Report {
     /// The result as one plain sentence.
     #[serde(default)]
     pub sentence: String,
+    /// A target a service steered (`via` in a node's run): which service named the server,
+    /// its host name and place, or why it named none. Absent for a target that wasn't steered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steering: Option<crate::steering::Steering>,
 }
 
 /// The report's shape version. See `schema/run-report.schema.json`.
@@ -350,6 +354,21 @@ fn round(value: f64) -> f64 {
 
 impl Report {
     pub fn of(run: &Run) -> Self {
+        let mut report = Self::made(run);
+        // A steered run whose service named no server sent no probe, so it measured nothing.
+        if run.report.is_none()
+            && run
+                .steering
+                .as_ref()
+                .is_some_and(|steering| steering.failed.is_some())
+        {
+            report.measured.clear();
+            report.samples = None;
+        }
+        report
+    }
+
+    fn made(run: &Run) -> Self {
         // A run that came as a report is that report, word for word.
         if let Some(report) = &run.report {
             let mut report = (**report).clone();
@@ -541,6 +560,7 @@ impl Report {
                 .destination_hop()
                 .map(|hop| samples_of(&hop.probes, RUN_SAMPLES)),
             interpretation,
+            steering: run.steering.clone(),
         }
     }
 
@@ -615,6 +635,7 @@ impl Report {
             mtu: None,
             samples: None,
             interpretation,
+            steering: run.steering.clone(),
             sentence,
         }
     }
@@ -732,6 +753,7 @@ impl Report {
             mtu: None,
             samples: None,
             interpretation,
+            steering: run.steering.clone(),
             sentence,
         }
     }
@@ -836,6 +858,7 @@ impl Report {
             mtu: None,
             samples: Some(samples_of(run.packets(), RUN_SAMPLES)),
             interpretation,
+            steering: run.steering.clone(),
             sentence,
         }
     }
@@ -1092,6 +1115,20 @@ mod tests {
             .collect()
     }
 
+    /// An MTR a node was asked to steer through fast.com, which named no appliance: it sent
+    /// nothing and measured nothing.
+    fn steering_missed_run() -> Run {
+        use crate::steering::{Missed, Steering, Via};
+        let mut run = Run::new(Tool::Mtr, "fast.com", FamilyChoice::V4, 0, 0);
+        run.id = "mt7nfn".into();
+        run.started_at = 1_796_202_000;
+        run.outcome = Some(Outcome::Failed(
+            Missed::None.sentence(Via::Netflix).to_string(),
+        ));
+        run.steering = Some(Steering::missed(Via::Netflix, Missed::None));
+        run
+    }
+
     /// An MTR of twelve rounds over three hops whose middle hop drops every third reply.
     fn mtr_fixture_run() -> Run {
         let mut run = Run::new(Tool::Mtr, "example.com", FamilyChoice::Auto, 0, 30);
@@ -1167,6 +1204,7 @@ mod tests {
             ("traceroute", run),
             ("mtr", mtr_fixture_run()),
             ("bgp", bgp_fixture_run()),
+            ("mtr.netflix.none", steering_missed_run()),
         ] {
             let report: serde_json::Value = serde_json::from_str(&Report::of(&run).json()).unwrap();
             let fixture = folder.join(format!("fixtures/{name}.json"));
@@ -1185,6 +1223,8 @@ mod tests {
                 "dns.json",
                 "iperf3.json",
                 "mtr.json",
+                "mtr.netflix.json",
+                "mtr.netflix.none.json",
                 "mtr.responders.json",
                 "mtr.tcp.json",
                 "ping.json",

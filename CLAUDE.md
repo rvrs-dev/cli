@@ -162,6 +162,16 @@ Released in rvrs 0.18.0 on 2026-11-30, the fourth release of D7 and the CLI's pa
 - `rvrs compare <id> <id> [<id>…]` or `--last <n>`: two to six runs of one tool from history and the account's runs, the first the baseline. `rvrs-core/src/compare.rs` is the web's `compareFigures` and `pathChange` in Rust, with one decimal rounded as JavaScript's `toFixed(1)` rounds it, so the two agree on a value such as 1.25. A path parts at a hop only where no address answered in both runs, reading `responders` where a report has them. `differs` is the MCP server's list with `probe` after it.
 - On a terminal: a line per run with its probe (`TCP 443`, `TOS 184`), what they differ in, the figures with each distance, the networks each path crossed (an IX by its name), and where each path leaves the baseline's. `--json` is the shape of MCP's `compare_runs` reply.
 
+## Steered targets (D9)
+
+Built 2026-12-02 for rvrs 0.19, the CLI's half of D9 (`../ios-app/docs/initiatives/services-a-line-reaches.md`; the API's half is in `../app`). The user's ask: the Observatory measures the Netflix appliance each line gets, beside fixed services, with an outside review's rules for node safety and failed discovery.
+
+- The run option `via` (traceroute, ping, MTR; `OPTIONS` in `node/request.rs`) names a service that picks the server, and the build feature of the same word is needed (`netflix`, in `default`, in the small build too since ureq is already there). A word the node doesn't know is refused as an option outside its rule. `Admitted.via` carries it.
+- `crates/rvrs-core/src/steering.rs` is the discovery: `Via`, `Steering` (the report's field), `Steered`, `Missed` and `Netflix`, which reads fast.com's page, its `app-*.js` and the `token:"…"` in it (kept a day, dropped when the API refuses it), then `api.fast.com/netflix/speedtest/v2`, HTTPS only, no redirects, over the run's family, within the run's time and 10 s at most. It takes the first target whose host ends in `.oca.nflxvideo.net`, reads only `targets`, and never fetches a target's URL. Its API answers a place in Latin-1 (`Århus C`), so a body that isn't UTF-8 is read as Latin-1, found by the one live ask (`live_fast_com`, ignored by default) on 2026-12-02. Its tests run against a stand-in server.
+- `steered_run` in `node/service.rs` asks first (`Hands.steer`, which a test stands in for), takes the time from the run's deadline, then `Guard::destination_of` checks the appliance's host as a target, resolves it and checks the address, so a service never sends a node where its checks refuse. A missed discovery is `runner::failed` with `steering.failed` (`unavailable` or `none`), and `Report::of` leaves `measured` and `samples` empty for it.
+- The contract: `steering` in `schema/run-report.schema.json`, the fixtures `mtr.netflix.json` and `mtr.netflix.none.json` (the second written by the tests), `via` in `schema/node-protocol` (README, openapi.json) and `netflix` in the heartbeat's features. The glossary gained `steering`, and `target list` widened to services.
+- No command-line flag. A person gets a steered run only as a node's scheduled run or run request.
+
 ## Planned, in order
 
 1. A trace over a real multi-hop path on a Linux host; CI for macOS (arm64, x86_64) and Linux (x86_64, arm64); a Homebrew tap that installs completions, so they work without a setup step.

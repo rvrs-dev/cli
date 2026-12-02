@@ -29,7 +29,7 @@ without=""
 
 # Every build feature, as crates/rvrs/src/features.rs lists them. A test there checks these two
 # lines.
-features="traceroute ping mtr dns bgp tcp mtu console"
+features="traceroute ping mtr dns bgp tcp mtu netflix console"
 inside_traceroute="tcp mtu"
 
 usage() {
