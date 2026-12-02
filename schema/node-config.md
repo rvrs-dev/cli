@@ -2,7 +2,7 @@
 
 What a node says about itself in its configuration, and how a deployment package writes it. A node declares its tags and its location. The web app edits on top of that, and the API works out the tags and the location that count ([the node protocol](node-protocol/README.md) has the rules). The CLI only declares.
 
-Status: the contract and its parser are built (`rvrs-core::node_config`, run by `rvrs node` before it refuses). The node itself is not, so nothing is sent yet. Packaging comes later and writes what this page describes.
+Status: built. `rvrs node` reads these settings (`rvrs-core::node_config`) and sends the tags and the location with every heartbeat. `node.sh` writes them as the `RVRS_NODE_*` variables, and a container takes the same variables.
 
 ## The settings
 
