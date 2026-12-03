@@ -313,7 +313,7 @@ GET /v1/nodes/me/schedules
 { "version": "5d0c2a9e41b7f630", "keepSeconds": 604800, "schedules": [ { "schedule": "7a1c9e52-3b4d-4f6a-8c0e-2d5f7b9a1c3e", "tool": "ping", "target": "example.com", "options": { "packets": 10 }, "everySeconds": 60, "startsInMilliseconds": 41250 } ] }
 ```
 
-The answer is the node's whole copy: every schedule that runs on this node and isn't paused, 50 at most, each with what to run as a claim gives it. `version` changes when the tool, target, options or `everySeconds` of any entry does, and when an entry comes or goes. `startsInMilliseconds` is different in every answer and is no part of it.
+The answer is the node's whole copy: every schedule that runs on this node and isn't paused, 80 at most, each with what to run as a claim gives it. A node from before rvrs 0.20 keeps 50, so the API hands it 50 at most, going by the version in its heartbeat. A node at its limit gets nothing new, and no schedule it was handed leaves its copy to make room for another. `version` changes when the tool, target, options or `everySeconds` of any entry does, and when an entry comes or goes. `startsInMilliseconds` is different in every answer and is no part of it.
 
 A schedule whose options name a `family` is in a node's copy only while the node's last heartbeat lists that family in `families`. A node from before the field leaves `families` out, and its copy holds no schedule that names `IPv6`. A schedule that names no family goes to every node it runs on, as before. When a heartbeat lists other families than the node's last one, the copy changes with it, and the heartbeat's answer names the new `version`. A run asked of a node with `POST /v1/run-requests` is given to it whatever its families.
 
@@ -460,7 +460,7 @@ Every number the node acts on reaches it from the API, so each can change withou
 | A result's body | 2 MiB | |
 | A schedule's interval | 60 to 86,400 s | `intervalSeconds`, the person's |
 | Scheduled run starts at one target | About 10 a second from one workspace, on average | The API, as `everySeconds` |
-| A node's copy of its schedules | 50 schedules, good for 604,800 s | `keepSeconds` in the copy |
+| A node's copy of its schedules | 80 schedules, 50 for a node from before rvrs 0.20, good for 604,800 s | `keepSeconds` in the copy |
 | `schedules`, while a node's copy is behind | Every 15 s | The API |
 
 ### What an idle node costs

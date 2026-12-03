@@ -838,7 +838,7 @@ fn a_node_keeps_schedules_at_revision_2() {
     // The numbers the page promises are the ones the document and the examples carry, and the
     // ones the node reads a copy by.
     assert!(page.contains(
-        "| A node's copy of its schedules | 50 schedules, good for 604,800 s | `keepSeconds` in the copy |"
+        "| A node's copy of its schedules | 80 schedules, 50 for a node from before rvrs 0.20, good for 604,800 s | `keepSeconds` in the copy |"
     ));
     let copies = &document["components"]["schemas"]["NodeSchedules"];
     assert_eq!(copies["properties"]["schedules"]["maxItems"], AT_MOST);
