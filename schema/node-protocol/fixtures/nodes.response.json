@@ -25,6 +25,21 @@
         "line": "ftth",
         "region": "dk-south"
       }
+    },
+    {
+      "id": "5b8e2c41-7d3a-4f6e-9a1b-c2d3e4f5a6b7",
+      "name": "fra-1",
+      "online": true,
+      "lastSeenAt": "2026-11-22T20:14:58.120Z",
+      "version": "0.14.2",
+      "features": ["traceroute", "ping", "mtr", "dns"],
+      "tags": {
+        "site": "fra"
+      },
+      "sharedBy": {
+        "id": "0f4c7a2e-3b9d-4e1a-8c6f-7d2e9b1a4c58",
+        "name": "Nordlink"
+      }
     }
   ],
   "next": null

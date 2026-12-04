@@ -23,7 +23,7 @@ A credential goes in `Authorization: Bearer <token>`. The node opens every conne
 | `GET /v1/nodes/me/events` | A node | The event stream, which wakes the node when there is work | Safe. A new stream replaces the old one |
 | `POST /v1/nodes/me/claims` | A node | Takes the runs that wait for the node and keeps the ones it holds | Safe with its `key`. The same claim sent again gets the same runs as the same attempts |
 | `POST /v1/runs` | A node | Sends a finished run, with `claim` when the run was asked for | Safe. A run is told apart by the node and the report's `id` |
-| `GET /v1/nodes` | A person's install | Lists the nodes of its workspace, with whether each is online | Safe |
+| `GET /v1/nodes` | A person's install | Lists the nodes it may ask, its workspace's own and the ones shared with it at Run, with whether each is online | Safe |
 | `POST /v1/run-requests` | A person's install | Asks a node for a run and answers with the run's id | Safe with a `key`. Without one a retry asks twice |
 | `GET /v1/run-requests/{id}` | A person's install | Where the run stands, and its report once it ended | Safe |
 | `GET /v1/nodes/me/schedules` | A node | The node's copy of its schedules, with when each one starts | Safe |
@@ -384,7 +384,9 @@ A person's install lists the nodes it may ask with `GET /v1/nodes`, ordered by n
 | `lastSeenAt` | When the API last heard from the node, `null` for a node that never called |
 | `version`, `features` | From the node's last heartbeat, so an install offers only the tools the node has. `null` and `[]` before its first |
 | `tags` | The tags that count: the node's declaration with a person's edits applied |
+| `sharedBy` | For a node another workspace shares with this one at Run, that workspace's `id` and `name`. Left out for the workspace's own nodes |
 
+- A shared node keeps its own name, so the list can hold two nodes called `fra-1`, the workspace's own and a shared one. A node shared at Read isn't listed, since it can't be asked.
 - `limit` takes 1 to 200 nodes, 50 when left out. `next` in the answer is the cursor for the next page, and `null` on the last one.
 - `tag` narrows the list with a selector, as `GET /v1/runs` takes it: `tag=isp=telia,line!=dsl`. [Schedules](#schedules) has every term a selector takes.
 - A node's location is left out of the list. Who in a workspace may see where a home node is hasn't been decided.
@@ -400,7 +402,7 @@ POST /v1/run-requests
 { "node": "fra-1", "tool": "mtr", "target": "example.com", "options": { "rounds": 12 }, "expiresIn": 300, "key": "k7p2xd" }
 ```
 
-- `node` is the node's name or its id. The API checks that the node belongs to the asker's workspace.
+- `node` is the node's name or its id. The API checks that the node belongs to the asker's workspace or is shared with it at Run. A name the workspace's own node has is that node's, so a shared node with the same name is asked by its id. A request through a share that has stopped answers 404 `NODE_NOT_FOUND`, and one past the share's limits 429 `RATE_LIMITED`.
 - `expiresIn` is how long the request may wait for the node, 30 to 86,400 seconds, 300 when left out.
 - `key` is a word the install makes for this request. The same `key` from the same install answers 200 with the run it made the first time, and 422 when the rest of the body differs.
 

@@ -42,7 +42,7 @@
           "nodes"
         ],
         "summary": "List the nodes of the workspace",
-        "description": "The nodes a person's install may ask for a run, ordered by name, with whether each is online, its version and its build features. A node's location is left out. Safe to repeat.",
+        "description": "The nodes a person's install may ask for a run, ordered by name, with whether each is online, its version and its build features: its workspace's own, and the ones other workspaces share with it at Run, which name the workspace in sharedBy. A node's location is left out. Safe to repeat.",
         "security": [
           {
             "login": []
@@ -706,7 +706,7 @@
             }
           },
           "404": {
-            "description": "The workspace has no node with this name or id (NODE_NOT_FOUND).",
+            "description": "The workspace has no node with this name or id, and no other workspace shares one with it at Run (NODE_NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {
@@ -726,7 +726,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Retry-After says when to try again (RATE_LIMITED).",
+            "description": "Too many requests, with Retry-After saying when to try again, or a shared node that takes no more runs from this workspace until one has ended (RATE_LIMITED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2071,7 +2071,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "The node's name or its id."
+            "description": "The node's name or its id. A name the workspace's own node has is that node's, so a node another workspace shares under the same name is asked by its id."
           },
           "tool": {
             "type": "string",
@@ -2286,6 +2286,25 @@
           },
           "tags": {
             "$ref": "#/components/schemas/Tags"
+          },
+          "sharedBy": {
+            "type": "object",
+            "description": "The workspace that shares the node with this one at Run. Left out for the workspace's own nodes.",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            }
           }
         }
       },
