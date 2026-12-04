@@ -31,8 +31,9 @@ use super::refusal::Refusal;
 use super::request::{Admitted, Request};
 use super::Guard;
 
-/// The most schedules a node keeps. An answer with more is read up to here.
-pub const AT_MOST: usize = 50;
+/// The most schedules a node keeps. An answer with more is read up to here. It was 50 before
+/// rvrs 0.20, and the API hands a node from before it 50 at most.
+pub const AT_MOST: usize = 80;
 
 /// How long a copy is good for when its answer doesn't say: the outbox's 7 days.
 const KEEP_SECONDS: u64 = 604_800;
@@ -624,7 +625,7 @@ mod tests {
             json!({ "schedule": "c", "tool": "ping", "target": "example.com", "everySeconds": u64::MAX }),
             json!("nothing"),
         ];
-        listed.extend((0..60).map(entry));
+        listed.extend((0..AT_MOST + 10).map(entry));
         // The same schedule twice is one schedule.
         listed.insert(5, entry(0));
         let read = Copy::read(&json!({

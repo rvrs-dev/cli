@@ -2364,7 +2364,7 @@
       },
       "NodeSchedules": {
         "type": "object",
-        "description": "A node's whole copy of its schedules. It replaces the copy the node held.",
+        "description": "A node's whole copy of its schedules. It replaces the copy the node held. A node keeps 80 schedules, and 50 before rvrs 0.20, and the API hands a node no more than it keeps.",
         "required": [
           "version",
           "keepSeconds",
@@ -2384,7 +2384,7 @@
           },
           "schedules": {
             "type": "array",
-            "maxItems": 50,
+            "maxItems": 80,
             "items": {
               "$ref": "#/components/schemas/NodeSchedule"
             }

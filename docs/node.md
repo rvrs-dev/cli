@@ -103,6 +103,7 @@ Making a schedule takes an account: `rvrs login`. The start of an id is enough, 
 What a node does with a schedule:
 
 - It reads its schedules when it connects and when one of them changes, and keeps its copy in the state folder, beside the outbox.
+- It keeps 80 schedules, and 50 before rvrs 0.20. A node at its limit gets no new schedule, and none it runs is dropped to make room for another.
 - It starts each run by a clock of its own that only counts forward. So it goes on while the uplink is gone: each result waits in the outbox and goes out once the uplink is back, oldest first, with how long ago its run started.
 - A node that starts without its uplink starts from the copy it kept, each schedule at a random time within its interval.
 - A scheduled run counts against the node's limits and passes the checks a run asked with `--node` passes: the tool, every option, the limits and the target.
