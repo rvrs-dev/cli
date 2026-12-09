@@ -87,7 +87,7 @@ Field by field, per tool: [the report](references/report.md).
 | A DNS source with `error` | That resolver, or the zone, fails | Its `kind`: device, public or authoritative |
 | BGP `Invalid` | A ROA covers the prefix and doesn't allow this origin AS or length | The ROAs that cover it, at the RIR |
 | BGP `Not Found` | No ROA covers the prefix | Nothing. That alone is no fault |
-| A group's `worthALook` | Failed runs, loss, or a median that rose against the window before | `find_runs` on that origin or target for the runs behind it |
+| A group's `worthALook` | Failed runs, loss, or an average latency that rose against the window before | `find_runs` on that origin or target for the runs behind it |
 
 [Playbooks](references/playbooks.md) take each question further.
 
