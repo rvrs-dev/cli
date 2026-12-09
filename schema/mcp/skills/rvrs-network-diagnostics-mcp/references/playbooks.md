@@ -4,7 +4,7 @@ Each one starts from what the person said and ends when the question is answered
 
 ## "What is getting worse?"
 
-1. `summarize_runs` with `window` `24h` and `by` `install`, then the same with `by` `target`. A group with `worthALook`, a `median` well above `medianBefore`, or `withLoss` that grew is where to look.
+1. `summarize_runs` with `window` `24h` and `by` `install`, then the same with `by` `target`. A group with `worthALook`, an `average` well above `averageBefore`, or `withLoss` that grew is where to look.
 2. For the origins that stand out, `list_nodes` shows their tags. When they share one, such as `district=sodermalm`, list every node with it and count how many show the change. A trend on 6 of 8 nodes in one district is a finding about the district. A trend on one node is a finding about that node.
 3. `find_runs` with those `tags` and a `tool` that has a path (`traceroute` or `mtr`), `since` `24h`. Read the newest with `get_run`.
 4. Find where it starts: the first hop from which the latency, jitter or loss holds to the end. Name the hop and its network.

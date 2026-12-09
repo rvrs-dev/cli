@@ -75,4 +75,4 @@ The iPhone app makes these. `measured` holds the throughput in Mbps by direction
 
 ## In a summary
 
-`summarize_runs` answers with `groups`, one per origin or target: `runs` and `runsBefore`, `median` and `medianBefore` (the median of the runs' average round trips, in ms), `jitter`, `loss` (the average share of probes lost, in percent), `withLoss`, `failed` and `worthALook`. Then `latency`: for ping, traceroute and MTR runs, one point per step with `runs`, `latency`, `jitter`, `loss`, `withLoss` and `failed`, oldest first, and the window's figures. A step with no run has no point.
+`summarize_runs` answers with `groups`, one per origin or target: `runs` and `runsBefore`, `average` and `averageBefore` (the arithmetic mean of the runs' average round trips, in ms, which one slow run moves more than it would a median), `jitter` (the mean of the runs' jitter), `loss` (the average share of probes lost, in percent), `withLoss`, `failed` and `worthALook`. Then `latency`: for ping, traceroute and MTR runs, one point per step with `runs`, `latency`, `jitter`, `loss`, `withLoss` and `failed`, oldest first, and the window's figures. A step with no run has no point.

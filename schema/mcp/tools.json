@@ -2038,7 +2038,7 @@
   {
     "name": "summarize_runs",
     "title": "Summarize Runs",
-    "description": "The runs of the past 24 hours, 7 days or 30 days, grouped by the device or node they came from or by target, each against the window before: runs, median latency, jitter, loss and failures, and why a group is worth a look. Then latency, jitter and loss over time for ping, traceroute and MTR, narrowed by tool, origin and target. These are the figures Overview shows on the web app. Safe to repeat.",
+    "description": "The runs of the past 24 hours, 7 days or 30 days, grouped by the device or node they came from or by target, each against the window before: runs, average latency, average jitter, loss and failures, and why a group is worth a look. Then latency, jitter and loss over time for ping, traceroute and MTR, narrowed by tool, origin and target. These are the figures Overview shows on the web app. Safe to repeat.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2154,20 +2154,22 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
-              "median": {
-                "description": "Median of the runs’ average round trips, in ms.",
+              "average": {
+                "description": "The arithmetic mean of the runs’ average round trips, in ms. A mean, so one slow run moves it more than it would a median.",
                 "type": [
                   "number",
                   "null"
                 ]
               },
-              "medianBefore": {
+              "averageBefore": {
+                "description": "The same mean over the window before.",
                 "type": [
                   "number",
                   "null"
                 ]
               },
               "jitter": {
+                "description": "The arithmetic mean of the runs’ jitter, in ms.",
                 "type": [
                   "number",
                   "null"
@@ -2200,7 +2202,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Why the group is worth a look: failed runs, loss, or latency up."
+                "description": "Why the group is worth a look: failed runs, loss, or average latency up."
               },
               "link": {
                 "type": "string",
@@ -2213,8 +2215,8 @@
               "id",
               "runs",
               "runsBefore",
-              "median",
-              "medianBefore",
+              "average",
+              "averageBefore",
               "jitter",
               "loss",
               "withLoss",
