@@ -36,6 +36,7 @@ A state is how something stands. It is shown as a dot beside its label or as the
 | none         | gray  | `.secondary` | dim      | requested, offline, paused, unknown                                                                                                  |
 
 - A warning is never stronger than the evidence, as the voice guide says. Loss at a middle hop with clean later hops is amber at most.
+- A detour has four steps. On the web's Interconnectivity a path with no detour seen is green, a detour yellow (`--status-yellow`), a long detour or a path that left the country both of its ends are in orange (`--status-orange`), and a path that left the continent both ends are on red, at the user's request of 2026-12-13. Yellow and orange stand for nothing else, and they sit far enough from amber's hue that the four steps read apart.
 - A scale that judges a figure uses green, amber and red, and states its steps where it is shown. The Overview's install strip is one. The CLI's latency is another: green under 50 ms, yellow from 50 to 150 ms, red above, in its output and in the Console's latency bars, at the user's request of 2026-11-15.
 
 ## Everything else is ink
