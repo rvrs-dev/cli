@@ -8,7 +8,7 @@
   "population": "observatory",
   "family": null,
   "through": null,
-  "generatedAt": "2026-12-13T19:02:47.709Z",
+  "generatedAt": "2026-12-13T20:45:19.457Z",
   "before": {
     "from": "2026-11-16T00:00:00.000Z",
     "to": "2026-11-23T00:00:00.000Z",
@@ -98,6 +98,7 @@
     "total": 0,
     "limit": 20,
     "offset": 0,
+    "next": null,
     "listed": []
   },
   "names": {},
@@ -106,7 +107,7 @@
   "pending": false,
   "versions": {
     "places": 2,
-    "placesAsOf": "2026-12-13T19:00:00.000Z"
+    "placesAsOf": "2026-12-13T20:45:00.000Z"
   },
   "limitations": [
     {

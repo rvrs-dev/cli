@@ -3042,17 +3042,31 @@
             "total": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
             },
             "limit": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
             },
             "offset": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema34"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
             },
             "listed": {
               "type": "array",
@@ -3234,13 +3248,13 @@
                         "type": "object",
                         "properties": {
                           "country": {
-                            "$ref": "#/$defs/__schema34"
+                            "$ref": "#/$defs/__schema35"
                           },
                           "region": {
-                            "$ref": "#/$defs/__schema34"
+                            "$ref": "#/$defs/__schema35"
                           },
                           "continent": {
-                            "$ref": "#/$defs/__schema34"
+                            "$ref": "#/$defs/__schema35"
                           }
                         },
                         "required": [
@@ -3333,6 +3347,7 @@
             "total",
             "limit",
             "offset",
+            "next",
             "listed"
           ],
           "additionalProperties": false
@@ -4415,6 +4430,11 @@
           ]
         },
         "__schema34": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema35": {
           "anyOf": [
             {
               "type": "object",
@@ -4470,14 +4490,16 @@
           "description": "The place whose networks are compared: metro:kigali-rw, or country:RW to widen it."
         },
         "a": {
-          "description": "Network A, as network:AS36924 or AS36924. The busiest of the place unless given.",
+          "description": "Network A, as network:AS36924 or AS36924. The busiest of the place unless given. A network given is compared as asked or not at all, never swapped for another.",
           "type": "string",
-          "maxLength": 40
+          "maxLength": 40,
+          "pattern": "^(network:)?AS\\d{1,10}$"
         },
         "b": {
           "description": "Network B. The busiest other one unless given.",
           "type": "string",
-          "maxLength": 40
+          "maxLength": 40,
+          "pattern": "^(network:)?AS\\d{1,10}$"
         },
         "toward": {
           "description": "Only the matched destinations in this continent, region or country.",
@@ -4554,11 +4576,25 @@
                 "string",
                 "null"
               ]
+            },
+            "a": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "b": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
             "within",
-            "toward"
+            "toward",
+            "a",
+            "b"
           ],
           "additionalProperties": false
         },
@@ -5042,17 +5078,31 @@
             "total": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
             },
             "limit": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
             },
             "offset": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema21"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
             },
             "listed": {
               "type": "array",
@@ -5234,13 +5284,13 @@
                         "type": "object",
                         "properties": {
                           "country": {
-                            "$ref": "#/$defs/__schema21"
+                            "$ref": "#/$defs/__schema22"
                           },
                           "region": {
-                            "$ref": "#/$defs/__schema21"
+                            "$ref": "#/$defs/__schema22"
                           },
                           "continent": {
-                            "$ref": "#/$defs/__schema21"
+                            "$ref": "#/$defs/__schema22"
                           }
                         },
                         "required": [
@@ -5333,6 +5383,7 @@
             "total",
             "limit",
             "offset",
+            "next",
             "listed"
           ],
           "additionalProperties": false
@@ -6519,6 +6570,11 @@
           "additionalProperties": false
         },
         "__schema21": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema22": {
           "anyOf": [
             {
               "type": "object",
@@ -6833,17 +6889,31 @@
             "total": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
             },
             "limit": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
             },
             "offset": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema9"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
             },
             "listed": {
               "type": "array",
@@ -6863,7 +6933,7 @@
                   "before": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/__schema9"
+                        "$ref": "#/$defs/__schema10"
                       },
                       {
                         "type": "null"
@@ -6873,7 +6943,7 @@
                   "after": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/__schema9"
+                        "$ref": "#/$defs/__schema10"
                       },
                       {
                         "type": "null"
@@ -7020,6 +7090,7 @@
             "total",
             "limit",
             "offset",
+            "next",
             "listed"
           ],
           "additionalProperties": false
@@ -7580,6 +7651,11 @@
           ]
         },
         "__schema9": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema10": {
           "type": "object",
           "properties": {
             "series": {
@@ -7757,13 +7833,13 @@
                   "type": "object",
                   "properties": {
                     "country": {
-                      "$ref": "#/$defs/__schema10"
+                      "$ref": "#/$defs/__schema11"
                     },
                     "region": {
-                      "$ref": "#/$defs/__schema10"
+                      "$ref": "#/$defs/__schema11"
                     },
                     "continent": {
-                      "$ref": "#/$defs/__schema10"
+                      "$ref": "#/$defs/__schema11"
                     }
                   },
                   "required": [
@@ -7850,7 +7926,7 @@
           ],
           "additionalProperties": false
         },
-        "__schema10": {
+        "__schema11": {
           "anyOf": [
             {
               "type": "object",
