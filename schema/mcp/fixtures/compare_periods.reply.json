@@ -1,0 +1,145 @@
+{
+  "question": {
+    "source": null,
+    "toward": null,
+    "destination": null,
+    "annotation": null
+  },
+  "population": "observatory",
+  "family": null,
+  "through": null,
+  "generatedAt": "2026-12-13T20:45:19.457Z",
+  "before": {
+    "from": "2026-11-16T00:00:00.000Z",
+    "to": "2026-11-23T00:00:00.000Z",
+    "readTo": "2026-11-23T00:00:00.000Z",
+    "state": "complete",
+    "days": 7
+  },
+  "after": {
+    "from": "2026-11-23T00:00:00.000Z",
+    "to": "2026-11-30T00:00:00.000Z",
+    "readTo": "2026-11-30T00:00:00.000Z",
+    "state": "complete",
+    "days": 7
+  },
+  "scope": {
+    "matched": 0,
+    "beforeOnly": 0,
+    "afterOnly": 0,
+    "unknownAlone": 0,
+    "verdicts": {
+      "worse": 0,
+      "mixed": 0,
+      "better": 0,
+      "same": 0,
+      "few": 0
+    },
+    "pathChanges": 0,
+    "crossing": null,
+    "paired": {
+      "latency": 0,
+      "loss": 0
+    },
+    "before": {
+      "tracks": 0,
+      "runs": 0,
+      "reached": 0,
+      "latency": null,
+      "loss": null,
+      "reachability": null,
+      "detours": {
+        "continent": 0,
+        "long": 0,
+        "detour": 0,
+        "none": 0,
+        "unknown": 0
+      },
+      "locality": {
+        "country": null,
+        "region": null,
+        "continent": null
+      },
+      "networkPaths": 0,
+      "crossed": [],
+      "through": null
+    },
+    "after": {
+      "tracks": 0,
+      "runs": 0,
+      "reached": 0,
+      "latency": null,
+      "loss": null,
+      "reachability": null,
+      "detours": {
+        "continent": 0,
+        "long": 0,
+        "detour": 0,
+        "none": 0,
+        "unknown": 0
+      },
+      "locality": {
+        "country": null,
+        "region": null,
+        "continent": null
+      },
+      "networkPaths": 0,
+      "crossed": [],
+      "through": null
+    },
+    "moves": {
+      "latency": null,
+      "loss": null,
+      "reach": null
+    }
+  },
+  "comparison": null,
+  "tracks": {
+    "total": 0,
+    "limit": 20,
+    "offset": 0,
+    "next": null,
+    "listed": []
+  },
+  "names": {},
+  "labels": {},
+  "truncated": false,
+  "pending": false,
+  "versions": {
+    "places": 2,
+    "placesAsOf": "2026-12-13T20:45:00.000Z"
+  },
+  "limitations": [
+    {
+      "code": "change-not-cause",
+      "text": "A change between two periods is what the runs measured. It names no cause."
+    },
+    {
+      "code": "missing-not-change",
+      "text": "A track measured in one period alone is counted apart and never judged better or worse."
+    },
+    {
+      "code": "matched-tracks",
+      "text": "Two sides are compared over tracks measured the same way on both: the same anchor at the same place, family, tool, probe and options."
+    },
+    {
+      "code": "shares-not-traffic",
+      "text": "A share is of measured tracks and their runs, never of traffic or of users."
+    },
+    {
+      "code": "crossing-not-dependency",
+      "text": "A network, an exchange or a place a path crossed was seen on measured runs. It says nothing of a contract or a dependency."
+    },
+    {
+      "code": "unknown-stays-unknown",
+      "text": "Runs whose hops can’t say where they went are counted as not known, never as staying inside or as not crossing."
+    },
+    {
+      "code": "estimates-are-not-checked",
+      "text": "A place is verified only where a person checked it. An estimate or an area from round trips is no checked location."
+    }
+  ],
+  "links": {
+    "console": "https://app.rvrs.dev/interconnectivity?pop=observatory&before=2026-11-16&after=2026-11-23&days=7"
+  }
+}

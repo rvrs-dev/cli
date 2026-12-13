@@ -2392,5 +2392,5580 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "where_paths_go",
+    "title": "Where Paths Go",
+    "description": "Where the measured MTR and traceroute paths of the nodes this account may read go, as the web app’s Interconnectivity screen reads them. Give a source (country:RW, network:AS36924, metro:kigali-rw, node:…) for how it reaches its own metro, country, region and continent and every other destination; a destination (region:western-africa, country:GA, anchor:…) for how each source reaches it, with a source for that one pair; or through (network:AS5511, exchange:IX31, country:FR, metro:paris-fr) for the tracks whose runs crossed it. Each pair gives the share of tracks that left the continent, left the country or took a long detour, a detour, none seen and not known, the round trip against its floor, how many hops were placed, and what the paths crossed. Lists 10 pairs and 20 tracks unless asked, with every figure over all of them; a source and a destination narrow to one pair, and offset pages the tracks. Reads one population at a time, observatory or workspace. Needs Public Address on. Safe to repeat.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "source": {
+          "description": "A source: how it reaches its own metro, country, region and continent and every other destination it measured. A kind and an id, as in country:RW, network:AS36924, metro:kigali-rw or node:1a2b3c4d.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "pattern": "^(node|network|metro|country|region|continent):.+$"
+        },
+        "destination": {
+          "description": "A destination: how each source reaches it, with every source together. With source, that one source toward it. A kind and an id, as in region:western-africa, country:GA, metro:douala-cm or anchor:ga-lbv-1.example.net.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "pattern": "^(continent|region|country|metro|network|anchor):.+$"
+        },
+        "group": {
+          "description": "What sources are grouped by where no source is given: node unless given.",
+          "type": "string",
+          "enum": [
+            "node",
+            "network",
+            "metro",
+            "country",
+            "region",
+            "continent"
+          ]
+        },
+        "pairs": {
+          "description": "How many pairs to list, the most tracks first. Figures are over every pair whatever this says.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "window": {
+          "description": "The days read, back from now: 7d unless given.",
+          "type": "string",
+          "enum": [
+            "7d",
+            "30d"
+          ]
+        },
+        "week": {
+          "description": "A week from its Monday, 2026-12-07, read as exactly its seven days in place of the window.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "population": {
+          "description": "Whose runs: observatory, the published target lists, or workspace, the workspace’s own schedules that aren’t published. Never both in one answer. Unless given: workspace where the nodes made such runs in the past 30 days, else observatory.",
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "description": "One address family. Both unless given.",
+          "type": "string",
+          "enum": [
+            "IPv4",
+            "IPv6"
+          ]
+        },
+        "through": {
+          "description": "Only the tracks with a run that crossed this: network:AS5511, exchange:IX31, country:FR or metro:paris-fr.",
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(network|exchange|country|metro):.+$"
+        },
+        "tracks": {
+          "description": "How many of the tracks behind the figures to list. Figures are over every track whatever this says.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "offset": {
+          "description": "Where the list of tracks starts, for the next page.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "annotations": {
+      "title": "Where Paths Go",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "type": "string",
+              "enum": [
+                "sources",
+                "source",
+                "destination",
+                "crossing"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "destination": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "group": {
+              "type": "string",
+              "enum": [
+                "node",
+                "network",
+                "metro",
+                "country",
+                "region",
+                "continent"
+              ]
+            }
+          },
+          "required": [
+            "view",
+            "source",
+            "destination",
+            "group"
+          ],
+          "additionalProperties": false
+        },
+        "population": {
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema0"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The network, exchange, country or metro the paths were narrowed to."
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "asked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "7d",
+                    "30d"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "read": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d"
+              ]
+            },
+            "week": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "asked",
+            "read",
+            "week",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "hopPaths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "places": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "areas": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "placesAsOf": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "fact",
+            "hopPaths",
+            "places",
+            "areas",
+            "placesAsOf"
+          ],
+          "additionalProperties": false
+        },
+        "minPlaced": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "processing": {
+          "type": "object",
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "runsPending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "respondersPending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fillThrough": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "complete",
+            "runsPending",
+            "respondersPending",
+            "fillThrough"
+          ],
+          "additionalProperties": false
+        },
+        "truncated": {
+          "type": "object",
+          "properties": {
+            "origins": {
+              "type": "boolean"
+            },
+            "anchors": {
+              "type": "boolean"
+            },
+            "pairs": {
+              "type": "boolean"
+            },
+            "tracks": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "origins",
+            "anchors",
+            "pairs",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "labels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "code",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "console": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "console"
+          ],
+          "additionalProperties": false
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "destinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "sources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "place": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hosted": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "metro": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "network": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "asn": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "asn",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "place",
+                "country",
+                "hosted",
+                "metro",
+                "network"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "pairs": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "listed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "destination": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "counts": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "levels": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "crossings": {
+                    "$ref": "#/$defs/__schema10"
+                  },
+                  "diversity": {
+                    "$ref": "#/$defs/__schema11"
+                  },
+                  "floor": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "coverage": {
+                    "$ref": "#/$defs/__schema13"
+                  },
+                  "concentration": {
+                    "$ref": "#/$defs/__schema14"
+                  },
+                  "through": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "sourceMetro": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "detours": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "bases": {
+                    "$ref": "#/$defs/__schema21"
+                  },
+                  "compare": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "sequences": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "history": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "toward": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "origin",
+                  "destination",
+                  "counts",
+                  "levels",
+                  "crossings",
+                  "diversity",
+                  "floor",
+                  "coverage",
+                  "concentration",
+                  "through",
+                  "sourceMetro",
+                  "detours",
+                  "bases",
+                  "sequences",
+                  "toward"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "limit",
+            "listed"
+          ],
+          "additionalProperties": false
+        },
+        "together": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "origin": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "destination": {
+                  "$ref": "#/$defs/__schema3"
+                },
+                "counts": {
+                  "$ref": "#/$defs/__schema4"
+                },
+                "levels": {
+                  "$ref": "#/$defs/__schema5"
+                },
+                "crossings": {
+                  "$ref": "#/$defs/__schema10"
+                },
+                "diversity": {
+                  "$ref": "#/$defs/__schema11"
+                },
+                "floor": {
+                  "$ref": "#/$defs/__schema12"
+                },
+                "coverage": {
+                  "$ref": "#/$defs/__schema13"
+                },
+                "concentration": {
+                  "$ref": "#/$defs/__schema14"
+                },
+                "through": {
+                  "$ref": "#/$defs/__schema16"
+                },
+                "sourceMetro": {
+                  "$ref": "#/$defs/__schema17"
+                },
+                "detours": {
+                  "$ref": "#/$defs/__schema18"
+                },
+                "bases": {
+                  "$ref": "#/$defs/__schema21"
+                },
+                "compare": {
+                  "$ref": "#/$defs/__schema24"
+                },
+                "sequences": {
+                  "$ref": "#/$defs/__schema25"
+                },
+                "history": {
+                  "$ref": "#/$defs/__schema30"
+                }
+              },
+              "required": [
+                "origin",
+                "destination",
+                "counts",
+                "levels",
+                "crossings",
+                "diversity",
+                "floor",
+                "coverage",
+                "concentration",
+                "through",
+                "sourceMetro",
+                "detours",
+                "bases",
+                "sequences"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tracks": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema34"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
+            },
+            "listed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "series": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "type": "string"
+                  },
+                  "node": {
+                    "type": "string"
+                  },
+                  "place": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "network": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hosted": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "origin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "destinations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "anchor": {
+                    "type": "object",
+                    "properties": {
+                      "place": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "country": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "place",
+                      "country"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "family": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "probe": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "protocol": {
+                            "type": "string"
+                          },
+                          "port": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "protocol",
+                          "port"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "measure": {
+                    "type": "string"
+                  },
+                  "runs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "measured": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "reached": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "latency": {
+                    "$ref": "#/$defs/__schema33"
+                  },
+                  "loss": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "floorRatio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "detours": {
+                    "$ref": "#/$defs/__schema31"
+                  },
+                  "crossed": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "frequency": {
+                          "$ref": "#/$defs/__schema1"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "frequency"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "counts": {
+                    "type": "object",
+                    "properties": {
+                      "detours": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "locality": {
+                        "type": "object",
+                        "properties": {
+                          "country": {
+                            "$ref": "#/$defs/__schema35"
+                          },
+                          "region": {
+                            "$ref": "#/$defs/__schema35"
+                          },
+                          "continent": {
+                            "$ref": "#/$defs/__schema35"
+                          }
+                        },
+                        "required": [
+                          "country",
+                          "region",
+                          "continent"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "paths": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "crossed": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "observed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "placed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "through": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "detours",
+                      "locality",
+                      "paths",
+                      "crossed",
+                      "observed",
+                      "placed",
+                      "through"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "series",
+                  "install",
+                  "node",
+                  "place",
+                  "country",
+                  "network",
+                  "hosted",
+                  "origin",
+                  "destinations",
+                  "host",
+                  "anchor",
+                  "family",
+                  "probe",
+                  "measure",
+                  "runs",
+                  "measured",
+                  "reached",
+                  "latency",
+                  "loss",
+                  "floorRatio",
+                  "detours",
+                  "crossed",
+                  "paths"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "limit",
+            "offset",
+            "next",
+            "listed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "question",
+        "population",
+        "family",
+        "through",
+        "window",
+        "generatedAt",
+        "versions",
+        "minPlaced",
+        "processing",
+        "truncated",
+        "names",
+        "labels",
+        "limitations",
+        "links",
+        "origins",
+        "destinations",
+        "sources",
+        "pairs",
+        "together",
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "__schema0": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "network",
+                "exchange",
+                "country",
+                "metro"
+              ]
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "__schema1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "__schema2": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 300
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "place": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "country": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lat": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lon": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "place",
+            "country",
+            "lat",
+            "lon"
+          ],
+          "additionalProperties": false
+        },
+        "__schema3": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "__schema4": {
+          "type": "object",
+          "properties": {
+            "tracks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "destinations": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "runs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "measured": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "nodes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "sourceNetworks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "tracks",
+            "destinations",
+            "runs",
+            "measured",
+            "nodes",
+            "sourceNetworks",
+            "pending"
+          ],
+          "additionalProperties": false
+        },
+        "__schema5": {
+          "type": "object",
+          "properties": {
+            "country": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "region": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "continent": {
+              "$ref": "#/$defs/__schema6"
+            }
+          },
+          "required": [
+            "country",
+            "region",
+            "continent"
+          ],
+          "additionalProperties": false
+        },
+        "__schema6": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema3"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "locality": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "tracks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "crossed": {
+                      "$ref": "#/$defs/__schema7"
+                    },
+                    "noneSeen": {
+                      "$ref": "#/$defs/__schema7"
+                    },
+                    "cantTell": {
+                      "$ref": "#/$defs/__schema7"
+                    },
+                    "crossedBy": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema7"
+                      }
+                    },
+                    "reentries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema8"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tracks",
+                    "crossed",
+                    "noneSeen",
+                    "cantTell",
+                    "reentries"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "exits": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema8"
+              }
+            },
+            "crossed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema8"
+              }
+            }
+          },
+          "required": [
+            "source",
+            "locality",
+            "exits",
+            "crossed"
+          ],
+          "additionalProperties": false
+        },
+        "__schema7": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "__schema8": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "frequency": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "prevalence": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "tracks": {
+              "$ref": "#/$defs/__schema9"
+            }
+          },
+          "required": [
+            "id",
+            "frequency",
+            "prevalence",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "__schema9": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema10": {
+          "type": "object",
+          "properties": {
+            "networks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema8"
+              }
+            },
+            "exchanges": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema8"
+              }
+            },
+            "metros": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema8"
+              }
+            }
+          },
+          "required": [
+            "networks",
+            "exchanges",
+            "metros"
+          ],
+          "additionalProperties": false
+        },
+        "__schema11": {
+          "type": "object",
+          "properties": {
+            "networkPaths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "geographicPaths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "placedPaths": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema7"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commonNetworkPath": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema7"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commonGeographicPath": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema7"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "networkPaths",
+            "geographicPaths",
+            "placedPaths",
+            "commonNetworkPath",
+            "commonGeographicPath"
+          ],
+          "additionalProperties": false
+        },
+        "__schema12": {
+          "type": "object",
+          "properties": {
+            "km": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "latency": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ratio": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "km",
+            "ms",
+            "latency",
+            "ratio"
+          ],
+          "additionalProperties": false
+        },
+        "__schema13": {
+          "type": "object",
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "answered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "placed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "conflicting": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hinted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "byMethod": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "byBasis": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "destinations": {
+              "type": "object",
+              "properties": {
+                "reached": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "placed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "reached",
+                "placed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "steps",
+            "answered",
+            "placed",
+            "conflicting",
+            "hinted",
+            "pending",
+            "byMethod",
+            "destinations"
+          ],
+          "additionalProperties": false
+        },
+        "__schema14": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "$ref": "#/$defs/__schema15"
+            },
+            "exitCountry": {
+              "$ref": "#/$defs/__schema15"
+            },
+            "exitMetro": {
+              "$ref": "#/$defs/__schema15"
+            }
+          },
+          "required": [
+            "network",
+            "exitCountry",
+            "exitMetro"
+          ],
+          "additionalProperties": false
+        },
+        "__schema15": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema8"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "distinct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "top",
+            "distinct",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        "__schema16": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "tracks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "of": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "prevalence": {
+                  "$ref": "#/$defs/__schema7"
+                },
+                "frequency": {
+                  "$ref": "#/$defs/__schema7"
+                }
+              },
+              "required": [
+                "tracks",
+                "of",
+                "prevalence",
+                "frequency"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema17": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "__schema18": {
+          "type": "object",
+          "properties": {
+            "continent": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "long": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "detour": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "none": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "unknown": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "tracks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "via": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "frequency": {
+                    "$ref": "#/$defs/__schema7"
+                  },
+                  "prevalence": {
+                    "$ref": "#/$defs/__schema7"
+                  },
+                  "tracks": {
+                    "$ref": "#/$defs/__schema9"
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "continent",
+                      "long",
+                      "detour"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "continent",
+                      "country",
+                      "distance"
+                    ]
+                  },
+                  "basis": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "addedKm": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "frequency",
+                  "prevalence",
+                  "tracks",
+                  "step",
+                  "reason",
+                  "basis",
+                  "addedKm"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "basis": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/__schema19"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema20"
+              },
+              "description": "By what the deciding place rests on: verified, estimate or area."
+            }
+          },
+          "required": [
+            "continent",
+            "long",
+            "detour",
+            "none",
+            "unknown",
+            "tracks",
+            "via",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        "__schema19": {
+          "type": "string"
+        },
+        "__schema20": {
+          "type": "number"
+        },
+        "__schema21": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema22"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema23"
+          },
+          "description": "What each place named rests on: verified (a person checked it), estimate or area. Only verified is a checked location."
+        },
+        "__schema22": {
+          "type": "string"
+        },
+        "__schema23": {
+          "type": "string"
+        },
+        "__schema24": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "than": {
+                  "type": "string"
+                },
+                "behindMs": {
+                  "type": "number"
+                },
+                "anchors": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "others": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "than",
+                "behindMs",
+                "anchors",
+                "others"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema25": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "$ref": "#/$defs/__schema26"
+            },
+            "transit": {
+              "$ref": "#/$defs/__schema28"
+            },
+            "geographic": {
+              "$ref": "#/$defs/__schema29"
+            }
+          },
+          "required": [
+            "network",
+            "transit",
+            "geographic"
+          ],
+          "additionalProperties": false,
+          "description": "The paths taken: by network signature (AS328840>AS5511>AS16058), by the networks between the two ends, empty where none was crossed, and by place."
+        },
+        "__schema26": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema27"
+          }
+        },
+        "__schema27": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "frequency": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "prevalence": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "tracks": {
+              "$ref": "#/$defs/__schema9"
+            }
+          },
+          "required": [
+            "id",
+            "frequency",
+            "prevalence",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "__schema28": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema27"
+          }
+        },
+        "__schema29": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema27"
+          }
+        },
+        "__schema30": {
+          "type": "object",
+          "properties": {
+            "matched": {
+              "type": "boolean"
+            },
+            "cohort": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "weeks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "week": {
+                    "type": "string"
+                  },
+                  "tracks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cohort": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "measured": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "detours": {
+                    "$ref": "#/$defs/__schema31"
+                  },
+                  "locality": {
+                    "type": "object",
+                    "properties": {
+                      "country": {
+                        "$ref": "#/$defs/__schema32"
+                      },
+                      "region": {
+                        "$ref": "#/$defs/__schema32"
+                      },
+                      "continent": {
+                        "$ref": "#/$defs/__schema32"
+                      }
+                    },
+                    "required": [
+                      "country",
+                      "region",
+                      "continent"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "network": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "frequency": {
+                            "$ref": "#/$defs/__schema1"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "frequency"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "networks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "exit": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "frequency": {
+                            "$ref": "#/$defs/__schema1"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "frequency"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "exits": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "networkPaths": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "floorRatio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "latency": {
+                    "$ref": "#/$defs/__schema33"
+                  },
+                  "placed": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "through": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "week",
+                  "tracks",
+                  "cohort",
+                  "measured",
+                  "detours",
+                  "locality",
+                  "network",
+                  "networks",
+                  "exit",
+                  "exits",
+                  "networkPaths",
+                  "floorRatio",
+                  "latency",
+                  "placed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "matched",
+            "cohort",
+            "weeks"
+          ],
+          "additionalProperties": false
+        },
+        "__schema31": {
+          "type": "object",
+          "properties": {
+            "continent": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "long": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "detour": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "none": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "unknown": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "continent",
+            "long",
+            "detour",
+            "none",
+            "unknown"
+          ],
+          "additionalProperties": false
+        },
+        "__schema32": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "crossed": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "noneSeen": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "cantTell": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              },
+              "required": [
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema33": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "__schema34": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema35": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "applying": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "crossed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "noneSeen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cantTell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "applying",
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "compare_networks",
+    "title": "Compare Networks",
+    "description": "Two networks whose runs started in one metro or country, A against B over the destinations both measured the same way (the same anchor at the same place, family, tool, probe and options): the median over those destinations of the difference in round trip, loss and reach, each side’s paths and what they crossed, and the matched destinations one by one, 20 tracks listed unless asked. The two asked, else the two busiest. Answers how two networks in Kigali compare. Never a ranking or a cause. Needs Public Address on. Safe to repeat.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "within": {
+          "type": "string",
+          "pattern": "^(metro|country):.+$",
+          "description": "The place whose networks are compared: metro:kigali-rw, or country:RW to widen it."
+        },
+        "a": {
+          "description": "Network A, as network:AS36924 or AS36924. The busiest of the place unless given. A network given is compared as asked or not at all, never swapped for another.",
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(network:)?AS\\d{1,10}$"
+        },
+        "b": {
+          "description": "Network B. The busiest other one unless given.",
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(network:)?AS\\d{1,10}$"
+        },
+        "toward": {
+          "description": "Only the matched destinations in this continent, region or country.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "pattern": "^(continent|region|country):.+$"
+        },
+        "window": {
+          "description": "The days read, back from now: 7d unless given.",
+          "type": "string",
+          "enum": [
+            "7d",
+            "30d"
+          ]
+        },
+        "week": {
+          "description": "A week from its Monday, 2026-12-07, read as exactly its seven days in place of the window.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "population": {
+          "description": "Whose runs: observatory, the published target lists, or workspace, the workspace’s own schedules that aren’t published. Never both in one answer. Unless given: workspace where the nodes made such runs in the past 30 days, else observatory.",
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "description": "One address family. Both unless given.",
+          "type": "string",
+          "enum": [
+            "IPv4",
+            "IPv6"
+          ]
+        },
+        "tracks": {
+          "description": "How many of the tracks behind the figures to list. Figures are over every track whatever this says.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "offset": {
+          "description": "Where the list of tracks starts, for the next page.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "within"
+      ]
+    },
+    "annotations": {
+      "title": "Compare Networks",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "object",
+          "properties": {
+            "within": {
+              "type": "string"
+            },
+            "toward": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "a": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "b": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "within",
+            "toward",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        "population": {
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema0"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The network, exchange, country or metro the paths were narrowed to."
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "asked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "7d",
+                    "30d"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "read": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d"
+              ]
+            },
+            "week": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "asked",
+            "read",
+            "week",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "hopPaths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "places": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "areas": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "placesAsOf": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "fact",
+            "hopPaths",
+            "places",
+            "areas",
+            "placesAsOf"
+          ],
+          "additionalProperties": false
+        },
+        "minPlaced": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "processing": {
+          "type": "object",
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "runsPending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "respondersPending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fillThrough": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "complete",
+            "runsPending",
+            "respondersPending",
+            "fillThrough"
+          ],
+          "additionalProperties": false
+        },
+        "truncated": {
+          "type": "object",
+          "properties": {
+            "origins": {
+              "type": "boolean"
+            },
+            "anchors": {
+              "type": "boolean"
+            },
+            "pairs": {
+              "type": "boolean"
+            },
+            "tracks": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "origins",
+            "anchors",
+            "pairs",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "labels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "code",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "console": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "console"
+          ],
+          "additionalProperties": false
+        },
+        "networks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tracks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "tracks"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sides": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "matched": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "destinations": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "set": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "measure": {
+                            "type": "string"
+                          },
+                          "host": {
+                            "type": "string"
+                          },
+                          "anchor": {
+                            "type": "object",
+                            "properties": {
+                              "place": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "place",
+                              "country"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "family": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "probe": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "protocol": {
+                                    "type": "string"
+                                  },
+                                  "port": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "protocol",
+                                  "port"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sides": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "$ref": "#/$defs/__schema20"
+                              },
+                              {
+                                "$ref": "#/$defs/__schema20"
+                              }
+                            ],
+                            "items": false,
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "difference": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "measure",
+                          "host",
+                          "anchor",
+                          "family",
+                          "probe",
+                          "sides",
+                          "difference"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "latency": {
+                      "type": "object",
+                      "properties": {
+                        "difference": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "slower": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "faster": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "of": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "difference",
+                        "slower",
+                        "faster",
+                        "of"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "loss": {
+                      "type": "object",
+                      "properties": {
+                        "difference": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "of": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "difference",
+                        "of"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reachability": {
+                      "type": "object",
+                      "properties": {
+                        "difference": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "of": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "difference",
+                        "of"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "rows",
+                    "latency",
+                    "loss",
+                    "reachability"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "destinations",
+                "rows",
+                "set"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tracks": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema21"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
+            },
+            "listed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "series": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "type": "string"
+                  },
+                  "node": {
+                    "type": "string"
+                  },
+                  "place": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "network": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hosted": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "origin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "destinations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "anchor": {
+                    "type": "object",
+                    "properties": {
+                      "place": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "country": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "place",
+                      "country"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "family": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "probe": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "protocol": {
+                            "type": "string"
+                          },
+                          "port": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "protocol",
+                          "port"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "measure": {
+                    "type": "string"
+                  },
+                  "runs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "measured": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "reached": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "latency": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "loss": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "floorRatio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "detours": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "crossed": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "frequency": {
+                          "$ref": "#/$defs/__schema1"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "frequency"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "counts": {
+                    "type": "object",
+                    "properties": {
+                      "detours": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "locality": {
+                        "type": "object",
+                        "properties": {
+                          "country": {
+                            "$ref": "#/$defs/__schema22"
+                          },
+                          "region": {
+                            "$ref": "#/$defs/__schema22"
+                          },
+                          "continent": {
+                            "$ref": "#/$defs/__schema22"
+                          }
+                        },
+                        "required": [
+                          "country",
+                          "region",
+                          "continent"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "paths": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "crossed": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "observed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "placed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "through": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "detours",
+                      "locality",
+                      "paths",
+                      "crossed",
+                      "observed",
+                      "placed",
+                      "through"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "series",
+                  "install",
+                  "node",
+                  "place",
+                  "country",
+                  "network",
+                  "hosted",
+                  "origin",
+                  "destinations",
+                  "host",
+                  "anchor",
+                  "family",
+                  "probe",
+                  "measure",
+                  "runs",
+                  "measured",
+                  "reached",
+                  "latency",
+                  "loss",
+                  "floorRatio",
+                  "detours",
+                  "crossed",
+                  "paths"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "limit",
+            "offset",
+            "next",
+            "listed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "question",
+        "population",
+        "family",
+        "through",
+        "window",
+        "generatedAt",
+        "versions",
+        "minPlaced",
+        "processing",
+        "truncated",
+        "names",
+        "labels",
+        "limitations",
+        "links",
+        "networks",
+        "sides",
+        "matched",
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "__schema0": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "network",
+                "exchange",
+                "country",
+                "metro"
+              ]
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "__schema1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "__schema2": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "place": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hosted": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "metro": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "network": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "asn": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "asn",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "place",
+                  "country",
+                  "hosted",
+                  "metro",
+                  "network"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "pair": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "origin": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "destination": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "tracks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "destinations": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "runs": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "measured": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "nodes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "sourceNetworks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "tracks",
+                        "destinations",
+                        "runs",
+                        "measured",
+                        "nodes",
+                        "sourceNetworks",
+                        "pending"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "levels": {
+                      "type": "object",
+                      "properties": {
+                        "country": {
+                          "$ref": "#/$defs/__schema4"
+                        },
+                        "region": {
+                          "$ref": "#/$defs/__schema4"
+                        },
+                        "continent": {
+                          "$ref": "#/$defs/__schema4"
+                        }
+                      },
+                      "required": [
+                        "country",
+                        "region",
+                        "continent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "crossings": {
+                      "type": "object",
+                      "properties": {
+                        "networks": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema6"
+                          }
+                        },
+                        "exchanges": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema6"
+                          }
+                        },
+                        "metros": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/__schema6"
+                          }
+                        }
+                      },
+                      "required": [
+                        "networks",
+                        "exchanges",
+                        "metros"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "diversity": {
+                      "type": "object",
+                      "properties": {
+                        "networkPaths": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "geographicPaths": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "placedPaths": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/__schema5"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "commonNetworkPath": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/__schema5"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "commonGeographicPath": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/__schema5"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "networkPaths",
+                        "geographicPaths",
+                        "placedPaths",
+                        "commonNetworkPath",
+                        "commonGeographicPath"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "floor": {
+                      "type": "object",
+                      "properties": {
+                        "km": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ms": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "latency": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "km",
+                        "ms",
+                        "latency",
+                        "ratio"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "coverage": {
+                      "type": "object",
+                      "properties": {
+                        "steps": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "answered": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "placed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "conflicting": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "hinted": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "byMethod": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "byBasis": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "destinations": {
+                          "type": "object",
+                          "properties": {
+                            "reached": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "placed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "reached",
+                            "placed"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "steps",
+                        "answered",
+                        "placed",
+                        "conflicting",
+                        "hinted",
+                        "pending",
+                        "byMethod",
+                        "destinations"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "concentration": {
+                      "type": "object",
+                      "properties": {
+                        "network": {
+                          "$ref": "#/$defs/__schema8"
+                        },
+                        "exitCountry": {
+                          "$ref": "#/$defs/__schema8"
+                        },
+                        "exitMetro": {
+                          "$ref": "#/$defs/__schema8"
+                        }
+                      },
+                      "required": [
+                        "network",
+                        "exitCountry",
+                        "exitMetro"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "through": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "tracks": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "prevalence": {
+                              "$ref": "#/$defs/__schema5"
+                            },
+                            "frequency": {
+                              "$ref": "#/$defs/__schema5"
+                            }
+                          },
+                          "required": [
+                            "tracks",
+                            "of",
+                            "prevalence",
+                            "frequency"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sourceMetro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "detours": {
+                      "type": "object",
+                      "properties": {
+                        "continent": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "long": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "detour": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "none": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "unknown": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "tracks": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "via": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "$ref": "#/$defs/__schema3"
+                              },
+                              "frequency": {
+                                "$ref": "#/$defs/__schema5"
+                              },
+                              "prevalence": {
+                                "$ref": "#/$defs/__schema5"
+                              },
+                              "tracks": {
+                                "$ref": "#/$defs/__schema7"
+                              },
+                              "step": {
+                                "type": "string",
+                                "enum": [
+                                  "continent",
+                                  "long",
+                                  "detour"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "continent",
+                                  "country",
+                                  "distance"
+                                ]
+                              },
+                              "basis": {
+                                "type": "string",
+                                "maxLength": 20
+                              },
+                              "addedKm": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "frequency",
+                              "prevalence",
+                              "tracks",
+                              "step",
+                              "reason",
+                              "basis",
+                              "addedKm"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "basis": {
+                          "type": "object",
+                          "propertyNames": {
+                            "$ref": "#/$defs/__schema9"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema10"
+                          },
+                          "description": "By what the deciding place rests on: verified, estimate or area."
+                        }
+                      },
+                      "required": [
+                        "continent",
+                        "long",
+                        "detour",
+                        "none",
+                        "unknown",
+                        "tracks",
+                        "via",
+                        "basis"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "bases": {
+                      "type": "object",
+                      "propertyNames": {
+                        "$ref": "#/$defs/__schema11"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema12"
+                      },
+                      "description": "What each place named rests on: verified (a person checked it), estimate or area. Only verified is a checked location."
+                    },
+                    "compare": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "than": {
+                              "type": "string"
+                            },
+                            "behindMs": {
+                              "type": "number"
+                            },
+                            "anchors": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "others": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "than",
+                            "behindMs",
+                            "anchors",
+                            "others"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sequences": {
+                      "type": "object",
+                      "properties": {
+                        "network": {
+                          "$ref": "#/$defs/__schema13"
+                        },
+                        "transit": {
+                          "$ref": "#/$defs/__schema15"
+                        },
+                        "geographic": {
+                          "$ref": "#/$defs/__schema16"
+                        }
+                      },
+                      "required": [
+                        "network",
+                        "transit",
+                        "geographic"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The paths taken: by network signature (AS328840>AS5511>AS16058), by the networks between the two ends, empty where none was crossed, and by place."
+                    },
+                    "history": {
+                      "type": "object",
+                      "properties": {
+                        "matched": {
+                          "type": "boolean"
+                        },
+                        "cohort": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "weeks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "type": "string"
+                              },
+                              "tracks": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "cohort": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "measured": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "detours": {
+                                "$ref": "#/$defs/__schema17"
+                              },
+                              "locality": {
+                                "type": "object",
+                                "properties": {
+                                  "country": {
+                                    "$ref": "#/$defs/__schema18"
+                                  },
+                                  "region": {
+                                    "$ref": "#/$defs/__schema18"
+                                  },
+                                  "continent": {
+                                    "$ref": "#/$defs/__schema18"
+                                  }
+                                },
+                                "required": [
+                                  "country",
+                                  "region",
+                                  "continent"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "network": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "frequency": {
+                                        "$ref": "#/$defs/__schema1"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "frequency"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "networks": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "exit": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "frequency": {
+                                        "$ref": "#/$defs/__schema1"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "frequency"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "exits": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "networkPaths": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "floorRatio": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "latency": {
+                                "$ref": "#/$defs/__schema19"
+                              },
+                              "placed": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "through": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "tracks",
+                              "cohort",
+                              "measured",
+                              "detours",
+                              "locality",
+                              "network",
+                              "networks",
+                              "exit",
+                              "exits",
+                              "networkPaths",
+                              "floorRatio",
+                              "latency",
+                              "placed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "matched",
+                        "cohort",
+                        "weeks"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "origin",
+                    "destination",
+                    "counts",
+                    "levels",
+                    "crossings",
+                    "diversity",
+                    "floor",
+                    "coverage",
+                    "concentration",
+                    "through",
+                    "sourceMetro",
+                    "detours",
+                    "bases",
+                    "sequences"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "nodes",
+            "pair"
+          ],
+          "additionalProperties": false
+        },
+        "__schema3": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "__schema4": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema3"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "locality": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "tracks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "crossed": {
+                      "$ref": "#/$defs/__schema5"
+                    },
+                    "noneSeen": {
+                      "$ref": "#/$defs/__schema5"
+                    },
+                    "cantTell": {
+                      "$ref": "#/$defs/__schema5"
+                    },
+                    "crossedBy": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema5"
+                      }
+                    },
+                    "reentries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema6"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tracks",
+                    "crossed",
+                    "noneSeen",
+                    "cantTell",
+                    "reentries"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "exits": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema6"
+              }
+            },
+            "crossed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema6"
+              }
+            }
+          },
+          "required": [
+            "source",
+            "locality",
+            "exits",
+            "crossed"
+          ],
+          "additionalProperties": false
+        },
+        "__schema5": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "__schema6": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "frequency": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "prevalence": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "tracks": {
+              "$ref": "#/$defs/__schema7"
+            }
+          },
+          "required": [
+            "id",
+            "frequency",
+            "prevalence",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "__schema7": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema8": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema6"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "distinct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "top",
+            "distinct",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        "__schema9": {
+          "type": "string"
+        },
+        "__schema10": {
+          "type": "number"
+        },
+        "__schema11": {
+          "type": "string"
+        },
+        "__schema12": {
+          "type": "string"
+        },
+        "__schema13": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        "__schema14": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "frequency": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "prevalence": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "tracks": {
+              "$ref": "#/$defs/__schema7"
+            }
+          },
+          "required": [
+            "id",
+            "frequency",
+            "prevalence",
+            "tracks"
+          ],
+          "additionalProperties": false
+        },
+        "__schema15": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        "__schema16": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        "__schema17": {
+          "type": "object",
+          "properties": {
+            "continent": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "long": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "detour": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "none": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "unknown": {
+              "$ref": "#/$defs/__schema1"
+            }
+          },
+          "required": [
+            "continent",
+            "long",
+            "detour",
+            "none",
+            "unknown"
+          ],
+          "additionalProperties": false
+        },
+        "__schema18": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "crossed": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "noneSeen": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "cantTell": {
+                  "$ref": "#/$defs/__schema1"
+                }
+              },
+              "required": [
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema19": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "__schema20": {
+          "type": "object",
+          "properties": {
+            "tracks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "latency": {
+              "$ref": "#/$defs/__schema19"
+            },
+            "loss": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "reachability": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "path": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "frequency": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "frequency"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "tracks",
+            "latency",
+            "loss",
+            "reachability",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "__schema21": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema22": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "applying": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "crossed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "noneSeen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cantTell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "applying",
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "compare_periods",
+    "title": "Compare Periods",
+    "description": "Two periods over the tracks measured in both, each judged worse, better, mixed, no measurable change or too few runs by the rules the Console uses: around an annotation of the workspace (its scope, 7 days before and 7 after, a settling gap, 30 days on with later), or days picked by hand from a source, an area or a destination, the past 7 days against the 7 before unless given. Tracks measured in one period alone are counted apart, a comparison group of other sources toward the same anchors stands beside, and through narrows to what crossed a network or a place. Lists 20 tracks unless asked. Says what changed and where, never why. Needs Public Address on. Safe to repeat.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "annotation": {
+          "description": "An annotation of the workspace: its scope and the 7 days before it starts against the 7 after it ends. Its id is on its row in Annotations.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "gap": {
+          "description": "With annotation: days to let the event settle before the days after begin. 0 unless given.",
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 3
+            },
+            {
+              "type": "number",
+              "const": 7
+            }
+          ]
+        },
+        "later": {
+          "description": "With annotation: the days after moved 30 days on, to see whether a change held.",
+          "type": "boolean"
+        },
+        "before": {
+          "description": "Without annotation: the first UTC day of the days before. With after.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "after": {
+          "description": "The first UTC day of the days after. Without both, the past 7 days against the 7 before.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "description": "How long each period is, in days: 7 unless given.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "source": {
+          "description": "Without annotation: only this source’s tracks, with other sources toward the same anchors as a comparison group.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "pattern": "^(node|network|metro|country|region|continent):.+$"
+        },
+        "toward": {
+          "description": "With source: the area its paths are read toward. Its own metro reads the anchors within 50 km of its nodes.",
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(continent|region|country|metro):.+$"
+        },
+        "destination": {
+          "description": "Without annotation: only the tracks toward this destination.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "pattern": "^(continent|region|country|metro|network|anchor):.+$"
+        },
+        "population": {
+          "description": "Whose runs: observatory, the published target lists, or workspace, the workspace’s own schedules that aren’t published. Never both in one answer. Unless given: workspace where the nodes made such runs in the past 30 days, else observatory.",
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "description": "One address family. Both unless given.",
+          "type": "string",
+          "enum": [
+            "IPv4",
+            "IPv6"
+          ]
+        },
+        "through": {
+          "description": "Only the tracks with a run that crossed this: network:AS5511, exchange:IX31, country:FR or metro:paris-fr.",
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(network|exchange|country|metro):.+$"
+        },
+        "tracks": {
+          "description": "How many of the tracks behind the figures to list. Figures are over every track whatever this says.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "offset": {
+          "description": "Where the list of tracks starts, for the next page.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "annotations": {
+      "title": "Compare Periods",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toward": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "destination": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "annotation": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "everyNode": {
+                      "type": "boolean"
+                    },
+                    "gapDays": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "later": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "startsAt",
+                    "endsAt",
+                    "status",
+                    "everyNode",
+                    "gapDays",
+                    "later"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "toward",
+            "destination",
+            "annotation"
+          ],
+          "additionalProperties": false
+        },
+        "population": {
+          "type": "string",
+          "enum": [
+            "observatory",
+            "workspace"
+          ]
+        },
+        "family": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema0"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The network, exchange, country or metro the paths were narrowed to."
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "before": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "after": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "scope": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "comparison": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/__schema2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tracks": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many tracks the figures count."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The most tracks a page holds, as asked."
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Where this page starts."
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema9"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offset of the next page, or null where this page is the last."
+            },
+            "listed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "group": {
+                    "type": "string",
+                    "enum": [
+                      "scope",
+                      "comparison"
+                    ]
+                  },
+                  "before": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/__schema10"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "after": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/__schema10"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "change": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "latency": {
+                            "$ref": "#/$defs/__schema8"
+                          },
+                          "loss": {
+                            "$ref": "#/$defs/__schema8"
+                          },
+                          "reach": {
+                            "$ref": "#/$defs/__schema8"
+                          },
+                          "detour": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "was": {
+                                    "type": "string"
+                                  },
+                                  "now": {
+                                    "type": "string"
+                                  },
+                                  "worse": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "was",
+                                  "now",
+                                  "worse"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "path": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "now": {
+                                    "type": "number"
+                                  },
+                                  "before": {
+                                    "type": "number"
+                                  },
+                                  "typical": {
+                                    "type": "string"
+                                  },
+                                  "typicalBefore": {
+                                    "type": "number"
+                                  },
+                                  "typicalNow": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "now",
+                                  "before",
+                                  "typical",
+                                  "typicalBefore",
+                                  "typicalNow"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "crossing": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "continued",
+                                  "stopped",
+                                  "started",
+                                  "never",
+                                  "unknown"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "worse",
+                              "mixed",
+                              "better",
+                              "same",
+                              "few"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "latency",
+                          "loss",
+                          "reach",
+                          "detour",
+                          "path",
+                          "crossing",
+                          "verdict"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "group",
+                  "before",
+                  "after",
+                  "change"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "limit",
+            "offset",
+            "next",
+            "listed"
+          ],
+          "additionalProperties": false
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "labels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "places": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "placesAsOf": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "places",
+            "placesAsOf"
+          ],
+          "additionalProperties": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "code",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "console": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "console"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "question",
+        "population",
+        "family",
+        "through",
+        "generatedAt",
+        "before",
+        "after",
+        "scope",
+        "comparison",
+        "tracks",
+        "names",
+        "labels",
+        "truncated",
+        "pending",
+        "versions",
+        "limitations",
+        "links"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "__schema0": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "network",
+                "exchange",
+                "country",
+                "metro"
+              ]
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "__schema1": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "readTo": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "future",
+                "partial",
+                "complete"
+              ]
+            },
+            "days": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "readTo",
+            "state",
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        "__schema2": {
+          "type": "object",
+          "properties": {
+            "matched": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "beforeOnly": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "afterOnly": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unknownAlone": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "verdicts": {
+              "type": "object",
+              "properties": {
+                "worse": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "mixed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "better": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "same": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "few": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "worse",
+                "mixed",
+                "better",
+                "same",
+                "few"
+              ],
+              "additionalProperties": false
+            },
+            "pathChanges": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "crossing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "continued": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "stopped": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "started": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "never": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "unknown": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "continued",
+                    "stopped",
+                    "started",
+                    "never",
+                    "unknown"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "paired": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "latency": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "loss": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "latency",
+                    "loss"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "before": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "after": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "moves": {
+              "type": "object",
+              "properties": {
+                "latency": {
+                  "$ref": "#/$defs/__schema8"
+                },
+                "loss": {
+                  "$ref": "#/$defs/__schema8"
+                },
+                "reach": {
+                  "$ref": "#/$defs/__schema8"
+                }
+              },
+              "required": [
+                "latency",
+                "loss",
+                "reach"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "matched",
+            "beforeOnly",
+            "afterOnly",
+            "unknownAlone",
+            "verdicts",
+            "pathChanges",
+            "crossing",
+            "paired",
+            "before",
+            "after",
+            "moves"
+          ],
+          "additionalProperties": false
+        },
+        "__schema3": {
+          "type": "object",
+          "properties": {
+            "tracks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "runs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reached": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "latency": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "loss": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "reachability": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "detours": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "locality": {
+              "type": "object",
+              "properties": {
+                "country": {
+                  "$ref": "#/$defs/__schema7"
+                },
+                "region": {
+                  "$ref": "#/$defs/__schema7"
+                },
+                "continent": {
+                  "$ref": "#/$defs/__schema7"
+                }
+              },
+              "required": [
+                "country",
+                "region",
+                "continent"
+              ],
+              "additionalProperties": false
+            },
+            "networkPaths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "crossed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "frequency": {
+                    "type": "number"
+                  },
+                  "tracks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "frequency",
+                  "tracks"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "through": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "frequency": {
+                      "type": "number"
+                    },
+                    "tracks": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "frequency",
+                    "tracks"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "tracks",
+            "runs",
+            "reached",
+            "latency",
+            "loss",
+            "reachability",
+            "detours",
+            "locality",
+            "networkPaths",
+            "crossed",
+            "through"
+          ],
+          "additionalProperties": false
+        },
+        "__schema4": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "__schema5": {
+          "type": "object",
+          "properties": {
+            "continent": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "long": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "detour": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "none": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "unknown": {
+              "$ref": "#/$defs/__schema6"
+            }
+          },
+          "required": [
+            "continent",
+            "long",
+            "detour",
+            "none",
+            "unknown"
+          ],
+          "additionalProperties": false
+        },
+        "__schema6": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "__schema7": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "tracks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "crossed": {
+                  "type": "number"
+                },
+                "noneSeen": {
+                  "type": "number"
+                },
+                "cantTell": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "tracks",
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema8": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "risen",
+                "fallen"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "__schema9": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "__schema10": {
+          "type": "object",
+          "properties": {
+            "series": {
+              "type": "string"
+            },
+            "install": {
+              "type": "string"
+            },
+            "node": {
+              "type": "string"
+            },
+            "place": {
+              "type": "string"
+            },
+            "country": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "network": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hosted": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origin": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "destinations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "host": {
+              "type": "string"
+            },
+            "anchor": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "place",
+                "country"
+              ],
+              "additionalProperties": false
+            },
+            "family": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "probe": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "protocol": {
+                      "type": "string"
+                    },
+                    "port": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "protocol",
+                    "port"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "measure": {
+              "type": "string"
+            },
+            "runs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "measured": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reached": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "latency": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "loss": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "floorRatio": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "detours": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "crossed": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "frequency": {
+                    "$ref": "#/$defs/__schema6"
+                  }
+                },
+                "required": [
+                  "id",
+                  "frequency"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "counts": {
+              "type": "object",
+              "properties": {
+                "detours": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "locality": {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "$ref": "#/$defs/__schema11"
+                    },
+                    "region": {
+                      "$ref": "#/$defs/__schema11"
+                    },
+                    "continent": {
+                      "$ref": "#/$defs/__schema11"
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "region",
+                    "continent"
+                  ],
+                  "additionalProperties": false
+                },
+                "paths": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "crossed": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "observed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "placed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "through": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "detours",
+                "locality",
+                "paths",
+                "crossed",
+                "observed",
+                "placed",
+                "through"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "series",
+            "install",
+            "node",
+            "place",
+            "country",
+            "network",
+            "hosted",
+            "origin",
+            "destinations",
+            "host",
+            "anchor",
+            "family",
+            "probe",
+            "measure",
+            "runs",
+            "measured",
+            "reached",
+            "latency",
+            "loss",
+            "floorRatio",
+            "detours",
+            "crossed",
+            "paths"
+          ],
+          "additionalProperties": false
+        },
+        "__schema11": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "applying": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "crossed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "noneSeen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cantTell": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "applying",
+                "crossed",
+                "noneSeen",
+                "cantTell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
   }
 ]
