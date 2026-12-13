@@ -1,0 +1,81 @@
+{
+  "question": {
+    "view": "source",
+    "source": "country:RW",
+    "destination": null,
+    "group": "country"
+  },
+  "population": "observatory",
+  "family": null,
+  "through": null,
+  "window": {
+    "asked": "7d",
+    "read": "7d",
+    "week": null,
+    "from": "2026-12-06T21:00:00.000Z",
+    "to": "2026-12-13T21:00:00.000Z"
+  },
+  "generatedAt": "2026-12-13T19:02:47.687Z",
+  "versions": {
+    "fact": 1,
+    "hopPaths": 1,
+    "places": 2,
+    "areas": 1,
+    "placesAsOf": "2026-12-13T19:02:47.687Z"
+  },
+  "minPlaced": 0.5,
+  "processing": {
+    "complete": true,
+    "runsPending": 0,
+    "respondersPending": 0,
+    "fillThrough": false
+  },
+  "truncated": {
+    "origins": false,
+    "anchors": false,
+    "pairs": false,
+    "tracks": false
+  },
+  "names": {},
+  "labels": {},
+  "origins": [],
+  "destinations": [],
+  "sources": {},
+  "pairs": {
+    "total": 0,
+    "limit": 10,
+    "listed": []
+  },
+  "together": null,
+  "tracks": {
+    "total": 0,
+    "limit": 20,
+    "offset": 0,
+    "listed": []
+  },
+  "limitations": [
+    {
+      "code": "shares-not-traffic",
+      "text": "A share is of measured tracks and their runs, never of traffic or of users."
+    },
+    {
+      "code": "crossing-not-dependency",
+      "text": "A network, an exchange or a place a path crossed was seen on measured runs. It says nothing of a contract or a dependency."
+    },
+    {
+      "code": "no-other-path-seen",
+      "text": "No other path seen means none was measured, never that none exists."
+    },
+    {
+      "code": "unknown-stays-unknown",
+      "text": "Runs whose hops can’t say where they went are counted as not known, never as staying inside or as not crossing."
+    },
+    {
+      "code": "estimates-are-not-checked",
+      "text": "A place is verified only where a person checked it. An estimate or an area from round trips is no checked location."
+    }
+  ],
+  "links": {
+    "console": "https://app.rvrs.dev/interconnectivity?pop=observatory&source=country%3ARW"
+  }
+}
