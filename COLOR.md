@@ -45,6 +45,7 @@ A state is how something stands. It is shown as a dot beside its label or as the
 - A count of runs, opens or installs is ink, stronger where there are more.
 - Parts of a whole, such as the rings on the web's Overview, take the categorical hues `--series-1` to `--series-5` in that order, and the rest is one faint part. They never use a figure's or a state's color.
 - Chrome is ink at its opacities with one accent: `--brand` on the web and the near-black accent in the app. The Console's header keeps its yellow labels, blue keys and cyan selection, since a terminal has six hues and the header holds no figure.
+- The site's Observatory maps draw the anchors in Africa and on the Pacific islands as faint dots in latency's green, with no label and no legend, at the user's request of 2026-12-14.
 
 ## Before shipping a chart
 
