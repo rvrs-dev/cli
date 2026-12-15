@@ -2434,15 +2434,28 @@
           "maximum": 1000
         },
         "window": {
-          "description": "The days read, back from now: 7d unless given.",
+          "description": "The days read: 7d back from now, or 30d, the 30 whole UTC days before today. With source, also 90d and 1y, whole UTC days before today, or all, every run from the day of the first to now. 7d unless given.",
           "type": "string",
           "enum": [
             "7d",
-            "30d"
+            "30d",
+            "90d",
+            "1y",
+            "all"
           ]
         },
         "week": {
           "description": "A week from its Monday, 2026-12-07, read as exactly its seven days in place of the window.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "from": {
+          "description": "With source and to: the first day read, 2025-12-01, in place of the window. Over 92 days the figures by week are by the month.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "description": "With source and from: the day after the last day read, as 2026-01-01.",
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
@@ -2575,7 +2588,10 @@
                   "type": "string",
                   "enum": [
                     "7d",
-                    "30d"
+                    "30d",
+                    "90d",
+                    "1y",
+                    "all"
                   ]
                 },
                 {
@@ -2587,7 +2603,11 @@
               "type": "string",
               "enum": [
                 "7d",
-                "30d"
+                "30d",
+                "90d",
+                "1y",
+                "all",
+                "days"
               ]
             },
             "week": {
@@ -2605,6 +2625,13 @@
               "type": "string",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "columns": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ]
             }
           },
           "required": [
@@ -4509,7 +4536,7 @@
           "pattern": "^(continent|region|country):.+$"
         },
         "window": {
-          "description": "The days read, back from now: 7d unless given.",
+          "description": "The days read: 7d back from now, or 30d, the 30 whole UTC days before today. 7d unless given.",
           "type": "string",
           "enum": [
             "7d",
@@ -4636,7 +4663,10 @@
                   "type": "string",
                   "enum": [
                     "7d",
-                    "30d"
+                    "30d",
+                    "90d",
+                    "1y",
+                    "all"
                   ]
                 },
                 {
@@ -4648,7 +4678,11 @@
               "type": "string",
               "enum": [
                 "7d",
-                "30d"
+                "30d",
+                "90d",
+                "1y",
+                "all",
+                "days"
               ]
             },
             "week": {
@@ -4666,6 +4700,13 @@
               "type": "string",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "columns": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month"
+              ]
             }
           },
           "required": [
