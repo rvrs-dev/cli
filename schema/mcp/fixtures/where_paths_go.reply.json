@@ -12,16 +12,17 @@
     "asked": "7d",
     "read": "7d",
     "week": null,
-    "from": "2026-12-06T21:00:00.000Z",
-    "to": "2026-12-13T21:00:00.000Z"
+    "from": "2026-12-08T15:00:00.000Z",
+    "to": "2026-12-15T15:00:00.000Z",
+    "columns": "week"
   },
-  "generatedAt": "2026-12-13T20:45:19.437Z",
+  "generatedAt": "2026-12-15T12:04:14.986Z",
   "versions": {
     "fact": 1,
     "hopPaths": 1,
     "places": 2,
     "areas": 1,
-    "placesAsOf": "2026-12-13T20:45:19.437Z"
+    "placesAsOf": "2026-12-15T12:04:14.986Z"
   },
   "minPlaced": 0.5,
   "processing": {
