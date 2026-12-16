@@ -8,6 +8,7 @@ rvrs is a network toolkit: traceroute, MTR, ping, iperf3, DNS and BGP, in an iPh
 - compare_runs sets up to six runs side by side against the first.
 - summarize_runs gives a window's figures by origin or by target, and latency over time.
 - list_nodes lists the person's nodes, online or not, with their tags.
+- path_history reads where a target's scheduled traceroutes and MTRs went over time, from every run however old: each track's network paths, its periods on one path, and one day run by run. A change is placed between two runs, never at a moment.
 - where_paths_go reads where the measured paths of the nodes the person may read go: from a source to its own metro, country, region and continent, from every source toward one destination, or through a network, an exchange or a place.
 - compare_networks sets two networks of one city or country against each other, over the destinations both measured the same way.
 - compare_periods sets two periods against each other over the tracks measured in both: around an annotation of the workspace, or on days picked.
