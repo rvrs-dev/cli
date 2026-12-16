@@ -1,0 +1,14 @@
+{
+  "history": {
+    "read": {
+      "from": "2026-09-17T00:00:00.000Z",
+      "to": "2026-12-16T00:00:00.000Z",
+      "days": 90
+    },
+    "tracks": [],
+    "more": 0,
+    "names": {}
+  },
+  "day": null,
+  "link": "https://app.rvrs.dev/paths?target=example.com&window=90d"
+}
