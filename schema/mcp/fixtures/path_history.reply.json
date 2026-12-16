@@ -1,14 +1,118 @@
 {
   "history": {
     "read": {
-      "from": "2026-09-17T00:00:00.000Z",
-      "to": "2026-12-16T00:00:00.000Z",
-      "days": 90
+      "from": "2026-11-16T13:35:43.150Z",
+      "to": "2026-12-16T13:35:43.150Z",
+      "days": 30,
+      "at": "2026-12-16T13:35:43.151Z"
     },
-    "tracks": [],
+    "tracks": [
+      {
+        "key": "00000000-0000-4000-8000-000000000006 example.com mtr ipv4 icmp",
+        "origin": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "fra-1"
+        },
+        "target": "example.com",
+        "tool": "mtr",
+        "family": "ipv4",
+        "probe": "icmp",
+        "port": null,
+        "tos": null,
+        "runs": 56,
+        "statuses": {
+          "reached": 56,
+          "partial": 0,
+          "unanswered": 0,
+          "refused": 0,
+          "failed": 0
+        },
+        "paths": [
+          {
+            "path": "AS64496>AS64510>AS64500",
+            "runs": 44,
+            "reached": 44,
+            "days": 11,
+            "first": "2026-12-02",
+            "last": "2026-12-12"
+          },
+          {
+            "path": "AS64496>AS64530>AS64500",
+            "runs": 12,
+            "reached": 12,
+            "days": 3,
+            "first": "2026-12-13",
+            "last": "2026-12-15"
+          }
+        ],
+        "periods": [
+          {
+            "path": "AS64496>AS64510>AS64500",
+            "first": "2026-12-02",
+            "last": "2026-12-12",
+            "days": 11,
+            "runs": 44,
+            "on": 44,
+            "statuses": {
+              "reached": 44,
+              "partial": 0,
+              "unanswered": 0,
+              "refused": 0,
+              "failed": 0
+            },
+            "mixed": [],
+            "others": []
+          },
+          {
+            "path": "AS64496>AS64530>AS64500",
+            "first": "2026-12-13",
+            "last": "2026-12-15",
+            "days": 3,
+            "runs": 12,
+            "on": 12,
+            "statuses": {
+              "reached": 12,
+              "partial": 0,
+              "unanswered": 0,
+              "refused": 0,
+              "failed": 0
+            },
+            "mixed": [],
+            "others": []
+          }
+        ],
+        "gaps": [
+          {
+            "first": "2026-11-16",
+            "last": "2026-12-01",
+            "days": 16
+          },
+          {
+            "first": "2026-12-16",
+            "last": "2026-12-16",
+            "days": 1
+          }
+        ],
+        "omitted": {
+          "paths": 0,
+          "periods": 0,
+          "gaps": 0
+        }
+      }
+    ],
     "more": 0,
-    "names": {}
+    "names": {
+      "AS64496": "Origin Net",
+      "AS64510": "Transit A",
+      "AS64500": "Example Net",
+      "AS64530": "Transit B"
+    }
   },
   "day": null,
-  "link": "https://app.rvrs.dev/paths?target=example.com&window=90d"
+  "page": {
+    "of": "tracks",
+    "offset": 0,
+    "next": null
+  },
+  "link": "https://app.rvrs.dev/paths?target=example.com&window=30d"
 }
