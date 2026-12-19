@@ -370,6 +370,12 @@ impl DnsResult {
         }
     }
 
+    /// Whether the verdict carries the walk's DNSSEC sentence, so a screen that shows both
+    /// doesn't print it twice.
+    pub fn verdict_has_dnssec_detail(&self) -> bool {
+        matches!(self.dnssec, Dnssec::Broken | Dnssec::Unknown) && !self.dnssec_detail.is_empty()
+    }
+
     /// "3 addresses · all agree · signed", for rows in a list.
     pub fn summary(&self) -> String {
         let mut parts = vec![plural(self.addresses().len(), "address", "addresses")];
@@ -440,10 +446,20 @@ impl DnsResult {
                 sentences.push("DNSSEC records are present from the root down.".to_string())
             }
             Dnssec::Unsigned => sentences.push("The zone isn't signed with DNSSEC.".to_string()),
+            // The walk's own sentence says which step failed, so a report names it too.
+            Dnssec::Broken if !self.dnssec_detail.is_empty() => sentences.push(format!(
+                "The DNSSEC chain is broken. {}",
+                self.dnssec_detail
+            )),
             Dnssec::Broken => sentences.push(
                 "The DNSSEC chain is broken. Validating resolvers return SERVFAIL for this name."
                     .to_string(),
             ),
+            // A check that didn't finish says why, so a report shows it was attempted. A run
+            // without the walk's sentence, such as one stored before it, says nothing as before.
+            Dnssec::Unknown if !self.dnssec_detail.is_empty() => {
+                sentences.push(format!("DNSSEC unknown. {}", self.dnssec_detail))
+            }
             Dnssec::Unknown => {}
         }
         if !diff.agree {
@@ -1054,6 +1070,7 @@ pub(crate) mod tests {
     fn a_broken_chain_is_the_problem_whatever_the_sources_say() {
         let mut result = agreeing();
         result.dnssec = Dnssec::Broken;
+        result.dnssec_detail.clear();
         let verdict = result.verdict();
         assert_eq!(
             (verdict.title.as_str(), verdict.grade),
@@ -1062,6 +1079,14 @@ pub(crate) mod tests {
         assert!(verdict
             .detail
             .contains("Validating resolvers return SERVFAIL for this name."));
+        // The walk's sentence names the step that failed, in the verdict and so in a report.
+        result.dnssec_detail =
+            "The parent publishes a DS but example.com serves no DNSKEY. Validating resolvers fail this name."
+                .into();
+        assert!(result
+            .verdict()
+            .detail
+            .contains("The DNSSEC chain is broken. The parent publishes a DS but example.com serves no DNSKEY."));
         assert_eq!(result.dnssec_word(), "DNSSEC broken");
     }
 

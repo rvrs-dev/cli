@@ -488,7 +488,9 @@ pub fn open(target: Option<String>) -> ExitCode {
     app.retire();
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => crate::fail(&format!("The terminal interface lost the terminal ({error}).")),
+        Err(error) => crate::fail(&format!(
+            "The terminal interface lost the terminal ({error})."
+        )),
     }
 }
 
