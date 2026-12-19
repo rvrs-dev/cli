@@ -10,7 +10,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use super::client::{self, Question, Reply};
-use super::message::{rcode_name, type_name, types};
+use super::message::{rcode_name, type_name, types, Response};
 use super::result::{DelegationStep, Dnssec, SourceKind, SourceResult};
 use crate::{format, is_private};
 
@@ -336,9 +336,7 @@ fn walk_delegation(name: &str, options: &Options, events: &Sender<DnsEvent>, sto
                     .map(|record| record.value.clone())
                     .collect();
                 final_zone = if is_authoritative {
-                    nameservers
-                        .first()
-                        .map_or_else(|| name.to_string(), |record| record.name.clone())
+                    answering_zone(&response, name, &zone)
                 } else {
                     zone.clone()
                 };
@@ -459,9 +457,97 @@ fn walk_delegation(name: &str, options: &Options, events: &Sender<DnsEvent>, sto
     let _ = events.send(DnsEvent::Dnssec(status, detail));
 }
 
+/// The zone an authoritative server answered `name` from. NS records in the answer name it when
+/// `name` is the zone's apex. For a name below the apex the answer has none, and the SOA in the
+/// authority section names the zone. Without either it is `referred`, the zone the last referral
+/// named, and never `name` itself: a host name serves no DNSKEY, so asking it for one would read
+/// as a broken chain. A record about another name, such as an alias's target, is passed over.
+fn answering_zone(response: &Response, name: &str, referred: &str) -> String {
+    let holds = |owner: &str| {
+        owner.is_empty()
+            || name.eq_ignore_ascii_case(owner)
+            || name.len().checked_sub(owner.len() + 1).is_some_and(|at| {
+                name.as_bytes()[at] == b'.' && name[at + 1..].eq_ignore_ascii_case(owner)
+            })
+    };
+    response
+        .answers()
+        .find(|record| record.type_code == types::NS && holds(&record.name))
+        .or_else(|| {
+            response
+                .authority()
+                .find(|record| record.type_code == types::SOA && holds(&record.name))
+        })
+        .map_or_else(|| referred.to_string(), |record| record.name.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dns::message::tests::{name_data, Builder};
+    use crate::dns::message::{parse, Presentation, Section};
+
+    fn reply(build: Builder) -> Response {
+        parse(&build.build(), Presentation::App).unwrap()
+    }
+
+    #[test]
+    fn a_name_below_the_apex_is_checked_in_the_zone_that_holds_it() {
+        // What a zone's server answers for NS of a host name: authoritative, no answer, the SOA.
+        let soa = [
+            name_data("ns.example.org"),
+            name_data("hostmaster.example.org"),
+            vec![0; 20],
+        ]
+        .concat();
+        let nodata = reply(
+            Builder::new(1, 0x8400, "www.example.org", types::NS).record(
+                Section::Authority,
+                "example.org",
+                types::SOA,
+                3600,
+                &soa,
+            ),
+        );
+        assert_eq!(
+            answering_zone(&nodata, "www.example.org", "example.org"),
+            "example.org"
+        );
+        // The SOA names the zone also where the last referral named a parent of it.
+        assert_eq!(
+            answering_zone(&nodata, "www.example.org", "org"),
+            "example.org"
+        );
+
+        // The apex: the NS records in the answer name the zone.
+        let apex = reply(Builder::new(1, 0x8400, "example.org", types::NS).record(
+            Section::Answer,
+            "example.org",
+            types::NS,
+            3600,
+            &name_data("ns.example.org"),
+        ));
+        assert_eq!(answering_zone(&apex, "example.org", "org"), "example.org");
+
+        // An alias with nothing about the zone, and a SOA about the alias's target: the zone the
+        // last referral named stands.
+        let alias = reply(
+            Builder::new(1, 0x8400, "www.example.org", types::NS)
+                .record(
+                    Section::Answer,
+                    "www.example.org",
+                    types::CNAME,
+                    300,
+                    &name_data("edge.example.net"),
+                )
+                .record(Section::Authority, "example.net", types::SOA, 3600, &soa),
+        );
+        assert_eq!(
+            answering_zone(&alias, "www.example.org", "example.org"),
+            "example.org"
+        );
+        assert_eq!(answering_zone(&alias, "notexample.org", "org"), "org");
+    }
 
     #[test]
     fn names_are_asked_lower_case_without_dots_at_the_ends() {
