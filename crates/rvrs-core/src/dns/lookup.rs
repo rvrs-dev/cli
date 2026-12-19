@@ -421,40 +421,90 @@ fn walk_delegation(name: &str, options: &Options, events: &Sender<DnsEvent>, sto
         options,
     );
     source.is_authoritative = true;
-    let answers_signed = source
-        .records
-        .iter()
-        .any(|record| record.type_code == types::RRSIG);
+    // A source with an error and no records gave nothing to read signatures from.
+    let answers_signed = (source.error.is_none() || !source.records.is_empty()).then(|| {
+        source
+            .records
+            .iter()
+            .any(|record| record.type_code == types::RRSIG)
+    });
     let _ = events.send(DnsEvent::Source(source));
 
-    // DNSSEC: the last referral must carry a DS, the zone must publish DNSKEY and sign its answers.
+    // A DNSKEY query that got no reply, or a reply other than NOERROR, says nothing about the keys.
+    let keys = ask(&final_zone, types::DNSKEY, address, false)
+        .ok()
+        .filter(|reply| reply.response.rcode == 0)
+        .map(|reply| {
+            reply
+                .response
+                .answers()
+                .any(|record| record.type_code == types::DNSKEY)
+        });
+    let (status, detail) = dnssec_verdict(&steps, &final_zone, keys, answers_signed);
+    let _ = events.send(DnsEvent::Dnssec(status, detail));
+}
+
+/// DNSSEC from the walk: the last referral must carry a DS, the zone must publish DNSKEY and sign
+/// its answers. `keys` and `answers_signed` are `None` when the zone's server gave no usable
+/// answer, which leaves the chain unknown and never broken.
+fn dnssec_verdict(
+    steps: &[DelegationStep],
+    zone: &str,
+    keys: Option<bool>,
+    answers_signed: Option<bool>,
+) -> (Dnssec, String) {
     let last_referral = steps.iter().rev().find(|step| step.next_zone.is_some());
-    let has_keys = ask(&final_zone, types::DNSKEY, address, false).is_ok_and(|reply| {
-        reply
-            .response
-            .answers()
-            .any(|record| record.type_code == types::DNSKEY)
-    });
     let unsigned_parent = steps.iter().find(|step| step.ds_present == Some(false));
     let ds_at_parent = last_referral.is_some_and(|step| step.ds_present == Some(true));
-    let (status, detail) = match (unsigned_parent, unsigned_parent.and_then(|step| step.next_zone.as_deref())) {
-        (Some(parent), Some(child)) => {
-            let parent = if parent.zone == "." { "The root".to_string() } else { parent.zone.clone() };
-            (Dnssec::Unsigned, format!("{parent} publishes no DS for {child}, so the chain stops there."))
+    let root = |name: &str| {
+        if name == "." {
+            "The root".to_string()
+        } else {
+            name.to_string()
         }
-        _ if ds_at_parent && has_keys && answers_signed => {
-            let parent = last_referral.map_or("The parent", |step| step.zone.as_str());
-            let parent = if parent == "." { "The root" } else { parent };
-            (Dnssec::Signed, format!("{parent} publishes a DS for {final_zone}, the zone serves its DNSKEY records and its answers are signed. A validating resolver can check every step."))
-        }
-        _ if ds_at_parent && has_keys => (Dnssec::Broken, "The zone publishes keys but its answers carry no signatures.".to_string()),
-        _ if ds_at_parent => (
-            Dnssec::Broken,
-            format!("The parent publishes a DS but {final_zone} serves no DNSKEY. Validating resolvers fail this name."),
-        ),
-        _ => (Dnssec::Unknown, "Couldn't check every step of the delegation.".to_string()),
     };
-    let _ = events.send(DnsEvent::Dnssec(status, detail));
+    if let Some((parent, child)) =
+        unsigned_parent.and_then(|step| Some((step, step.next_zone.as_deref()?)))
+    {
+        return (
+            Dnssec::Unsigned,
+            format!(
+                "{} publishes no DS for {child}, so the chain stops there.",
+                root(&parent.zone)
+            ),
+        );
+    }
+    if !ds_at_parent {
+        return (
+            Dnssec::Unknown,
+            "Couldn't check every step of the delegation.".to_string(),
+        );
+    }
+    match (keys, answers_signed) {
+        (None, _) => (
+            Dnssec::Unknown,
+            format!("Couldn't ask {zone} for its DNSKEY records, so the chain wasn't checked."),
+        ),
+        (Some(false), _) => (
+            Dnssec::Broken,
+            format!("The parent publishes a DS but {zone} serves no DNSKEY. Validating resolvers fail this name."),
+        ),
+        (Some(true), None) => (
+            Dnssec::Unknown,
+            format!("Couldn't read {zone}'s answer for this name, so its signatures weren't checked."),
+        ),
+        (Some(true), Some(false)) => (
+            Dnssec::Broken,
+            "The zone publishes keys but its answers carry no signatures.".to_string(),
+        ),
+        (Some(true), Some(true)) => {
+            let parent = last_referral.map_or("The parent".to_string(), |step| root(&step.zone));
+            (
+                Dnssec::Signed,
+                format!("{parent} publishes a DS for {zone}, the zone serves its DNSKEY records and its answers are signed. A validating resolver can check every step."),
+            )
+        }
+    }
 }
 
 /// The zone an authoritative server answered `name` from. NS records in the answer name it when
@@ -604,6 +654,42 @@ mod tests {
         assert_eq!(
             answering_zone(&above, "www.sub.example.org", "."),
             "example.org"
+        );
+    }
+
+    fn walk(ds: bool) -> Vec<DelegationStep> {
+        let mut root = DelegationStep::new(".", "a.root-servers.net", "198.41.0.4");
+        root.next_zone = Some("org".into());
+        root.ds_present = Some(true);
+        let mut org = DelegationStep::new("org", "a0.org.afilias-nst.info", "199.19.56.1");
+        org.next_zone = Some("example.org".into());
+        org.ds_present = Some(ds);
+        let zone = DelegationStep::new("example.org", "ns.example.org", "192.0.2.53");
+        vec![root, org, zone]
+    }
+
+    #[test]
+    fn a_dnskey_query_without_a_usable_answer_leaves_the_chain_unknown() {
+        let steps = walk(true);
+        let verdict = |keys, signed| dnssec_verdict(&steps, "example.org", keys, signed).0;
+        assert_eq!(verdict(None, Some(true)), Dnssec::Unknown);
+        assert_eq!(verdict(None, None), Dnssec::Unknown);
+        assert_eq!(verdict(Some(true), None), Dnssec::Unknown);
+        assert_eq!(verdict(Some(false), Some(true)), Dnssec::Broken);
+        assert_eq!(verdict(Some(true), Some(false)), Dnssec::Broken);
+        let (status, detail) = dnssec_verdict(&steps, "example.org", Some(true), Some(true));
+        assert_eq!(status, Dnssec::Signed);
+        assert!(detail.starts_with("org publishes a DS for example.org"));
+        assert_eq!(
+            dnssec_verdict(&steps, "example.org", None, Some(true)).1,
+            "Couldn't ask example.org for its DNSKEY records, so the chain wasn't checked."
+        );
+        // A parent without a DS decides before any key is asked about.
+        let (status, detail) = dnssec_verdict(&walk(false), "example.org", None, None);
+        assert_eq!(status, Dnssec::Unsigned);
+        assert_eq!(
+            detail,
+            "org publishes no DS for example.org, so the chain stops there."
         );
     }
 
