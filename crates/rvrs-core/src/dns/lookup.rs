@@ -461,15 +461,18 @@ fn walk_delegation(name: &str, options: &Options, events: &Sender<DnsEvent>, sto
 /// `name` is the zone's apex. For a name below the apex the answer has none, and the SOA in the
 /// authority section names the zone. Without either it is `referred`, the zone the last referral
 /// named, and never `name` itself: a host name serves no DNSKEY, so asking it for one would read
-/// as a broken chain. A record about another name, such as an alias's target, is passed over.
+/// as a broken chain. The zone that holds `name` is `referred` or a zone below it, so a record
+/// about another name or a zone above the referral is passed over. When `name` is an alias, the
+/// authority section speaks for the alias's target, so the zone is `referred`.
 fn answering_zone(response: &Response, name: &str, referred: &str) -> String {
-    let holds = |owner: &str| {
-        owner.is_empty()
-            || name.eq_ignore_ascii_case(owner)
-            || name.len().checked_sub(owner.len() + 1).is_some_and(|at| {
-                name.as_bytes()[at] == b'.' && name[at + 1..].eq_ignore_ascii_case(owner)
-            })
-    };
+    let referred = if referred == "." { "" } else { referred };
+    let aliased = response
+        .answers()
+        .any(|record| record.type_code == types::CNAME && record.name.eq_ignore_ascii_case(name));
+    if aliased {
+        return referred.to_string();
+    }
+    let holds = |owner: &str| within(name, owner) && within(owner, referred);
     response
         .answers()
         .find(|record| record.type_code == types::NS && holds(&record.name))
@@ -479,6 +482,15 @@ fn answering_zone(response: &Response, name: &str, referred: &str) -> String {
                 .find(|record| record.type_code == types::SOA && holds(&record.name))
         })
         .map_or_else(|| referred.to_string(), |record| record.name.clone())
+}
+
+/// Whether `name` is `zone` or a name below it, without regard to case. The root is "".
+fn within(name: &str, zone: &str) -> bool {
+    zone.is_empty()
+        || name.eq_ignore_ascii_case(zone)
+        || name.len().checked_sub(zone.len() + 1).is_some_and(|at| {
+            name.as_bytes()[at] == b'.' && name[at + 1..].eq_ignore_ascii_case(zone)
+        })
 }
 
 #[cfg(test)]
@@ -547,6 +559,52 @@ mod tests {
             "example.org"
         );
         assert_eq!(answering_zone(&alias, "notexample.org", "org"), "org");
+    }
+
+    #[test]
+    fn an_alias_in_a_child_zone_is_checked_in_the_child() {
+        // sub.example.org is delegated from example.org. Its server answers NS of an alias in it
+        // with the CNAME, and the authority section holds the target's zone, example.org.
+        let soa = [
+            name_data("ns.example.org"),
+            name_data("hostmaster.example.org"),
+            vec![0; 20],
+        ]
+        .concat();
+        let alias = reply(
+            Builder::new(1, 0x8400, "www.sub.example.org", types::NS)
+                .record(
+                    Section::Answer,
+                    "www.sub.example.org",
+                    types::CNAME,
+                    300,
+                    &name_data("edge.example.org"),
+                )
+                .record(Section::Authority, "example.org", types::SOA, 3600, &soa),
+        );
+        assert_eq!(
+            answering_zone(&alias, "www.sub.example.org", "sub.example.org"),
+            "sub.example.org"
+        );
+        // The same SOA without the alias still names no zone above the referral.
+        let above = reply(
+            Builder::new(1, 0x8400, "www.sub.example.org", types::NS).record(
+                Section::Authority,
+                "example.org",
+                types::SOA,
+                3600,
+                &soa,
+            ),
+        );
+        assert_eq!(
+            answering_zone(&above, "www.sub.example.org", "sub.example.org"),
+            "sub.example.org"
+        );
+        // A referral from the root keeps the root's own name.
+        assert_eq!(
+            answering_zone(&above, "www.sub.example.org", "."),
+            "example.org"
+        );
     }
 
     #[test]
