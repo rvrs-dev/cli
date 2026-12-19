@@ -212,7 +212,7 @@ pub fn parse(arguments: &[String]) -> Result<Parsed, String> {
             }
             't' | 'g' | 'd' => {
                 return Err(format!(
-                    "{shown} asks for mtr's full-screen view, which rvrs mtr doesn't have. Run rvrs with no command for the Console."
+                    "{shown} asks for mtr's full-screen view, which rvrs mtr doesn't have. Run rvrs with no command for the terminal interface."
                 ));
             }
             'C' | 'x' | 'l' | 'p' => {
@@ -1216,7 +1216,7 @@ pub(crate) mod tests {
             .contains("ICMP echo probes"));
         assert!(parse_line("-t example.com")
             .unwrap_err()
-            .contains("for the Console"));
+            .contains("for the terminal interface"));
         assert!(parse_line("-C example.com").unwrap_err().contains("--json"));
         assert_eq!(
             parse_line("-c 0 example.com").unwrap_err(),

@@ -29,7 +29,7 @@ ssh cli.rvrs.dev
 | [`rvrs mtr <target>`](docs/mtr.md) | Loss and latency at every hop, round after round |
 | [`rvrs dig <name>`](docs/dig.md) | Your resolver, three public resolvers and the zone's own servers, compared |
 | [`rvrs bgp <target>`](docs/bgp.md) | Who announces a route, its RPKI result and the AS paths collectors see |
-| [`rvrs`](docs/console.md) | The Console, all of the above in one terminal UI |
+| [`rvrs`](docs/console.md) | The terminal interface, all of the above in one screen |
 
 ## Install
 
@@ -43,7 +43,7 @@ brew install rvrs-dev/tap/rvrs
 
 Runs on macOS and Linux, without root. Every [release](https://github.com/rvrs-dev/cli/releases) also has a `.deb` and an `.rpm`. Update with `rvrs update`.
 
-On a server or a router, the build without the Console is smaller ([build features](docs/build-features.md)):
+On a server or a router, the build without the terminal interface is smaller ([build features](docs/build-features.md)):
 
 ```bash
 curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
@@ -83,9 +83,9 @@ rm ~/.local/bin/traceroute ~/.local/bin/ping ~/.local/bin/mtr ~/.local/bin/dig
 
 ## Screenshots
 
-The Console, during an MTR to he.net:
+The terminal interface, during an MTR to he.net:
 
-![The rvrs Console running an MTR to he.net](docs/images/console-mtr.webp)
+![The rvrs terminal interface running an MTR to he.net](docs/images/console-mtr.webp)
 
 ## Privacy
 
@@ -94,7 +94,7 @@ rvrs needs no account. With one, `rvrs login` keeps your runs, saved runs, cases
 ## Docs
 
 - [traceroute](docs/traceroute.md), [ping](docs/ping.md), [mtr](docs/mtr.md), [dig](docs/dig.md), [bgp](docs/bgp.md)
-- [The Console](docs/console.md)
+- [The terminal interface](docs/console.md)
 - [Commands](docs/commands.md), including history, saved runs and `--json`
 - [Build features](docs/build-features.md): what a build has, and the small build
 - [Nodes](docs/node.md): run a tool from a machine somewhere else, with `rvrs node` there and `--node` here, and have nodes repeat a run with `rvrs schedule`

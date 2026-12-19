@@ -4,8 +4,8 @@ Every command rvrs has, the report `--json` prints, and the files rvrs keeps.
 
 | Command | Does |
 | --- | --- |
-| `rvrs` | Opens the Console |
-| `rvrs <target>` | Opens the Console and traces the target |
+| `rvrs` | Opens the terminal interface |
+| `rvrs <target>` | Opens the terminal interface and traces the target |
 | `rvrs traceroute [flags] <target>` | Traces and prints the result. With `-T -p <port>` it probes with TCP: is the port open, closed or filtered, and where a SYN stops. With `--mtu` it finds the path MTU |
 | `rvrs ping [flags] <target>` | Pings until Ctrl-C, or `-c` packets |
 | `rvrs mtr [flags] <target>` | Measures loss and latency at every hop, round after round, until Ctrl-C or `-c` rounds |
@@ -92,7 +92,7 @@ A report prints whatever the outcome, and the error goes to stderr. [rvrs for ag
 | Runs your other installs made, signed in | `~/.local/share/rvrs/account-runs.json` |
 | Runs waiting to go to your account | `~/.local/share/rvrs/outbox/` |
 | Your looking glasses | `~/.config/rvrs/looking-glasses.json` |
-| The Console's last tool | `~/.config/rvrs/console.json` |
+| The terminal interface's last tool | `~/.config/rvrs/console.json` |
 | This install's credential, after `rvrs login` | `~/.config/rvrs/credentials.json` |
 | Network lookups, kept a week | `~/.cache/rvrs/networks.json` |
 | What the last look for an update found | `~/.cache/rvrs/update.json` |
@@ -103,7 +103,7 @@ A report prints whatever the outcome, and the error goes to stderr. [rvrs for ag
 
 Every tool runs without an account, and runs stay in this device's history whether you sign in or not.
 
-Signed in, every run you make is also kept in your account, where app.rvrs.dev lists it under Runs. Saved runs, cases and favorites are kept there too, so they are the same on every device you sign in on. A device you sign in on later gets your newest 200 runs from the other devices, every saved run, and from then on what is new. `rvrs history` names the install a run came from in a FROM column, and `--json` carries it as `origin.install`. Runs made in the iOS app are among them: `rvrs show` and the Console open them from their report, with the app's own summary and interpretation. A DNS or BGP lookup and an iperf3 test from the app show their figures, records and sources. Run the tool again here for the rest.
+Signed in, every run you make is also kept in your account, where app.rvrs.dev lists it under Runs. Saved runs, cases and favorites are kept there too, so they are the same on every device you sign in on. A device you sign in on later gets your newest 200 runs from the other devices, every saved run, and from then on what is new. `rvrs history` names the install a run came from in a FROM column, and `--json` carries it as `origin.install`. Runs made in the iOS app are among them: `rvrs show` and the terminal interface open them from their report, with the app's own summary and interpretation. A DNS or BGP lookup and an iperf3 test from the app show their figures, records and sources. Run the tool again here for the rest.
 
 rvrs syncs on its own: after each run, and at most every ten minutes when it starts. `rvrs sync` does it now and says what went each way. A run made offline waits on this device and goes with the next sync, for up to a week. `RVRS_SYNC=0` turns syncing off, so a signed-in install keeps its runs to itself.
 
@@ -140,7 +140,7 @@ Each option starts at your workspace's default, which its owners and admins set 
 | `--public-address`, `--no-public-address` | Shows the line's public address and what gives it away, such as a hop at that address |
 | `--install-name`, `--no-install-name` | Shows the name of the install that made the run. A node's name always shows |
 
-A run has one link. Sharing it again prints the same link: an option no flag names stays as the link has it, and a flag changes what it shows. A link keeps the expiry it was made with. In a workspace where only owners and admins share, a member gets no link: `rvrs share` says "Only owners and admins of this workspace share runs." and exits 1, prints a link the member made before as it is, and refuses a flag that would change it. `--stop` ends a link for anyone who made it. It takes no option, and a run without a link says so. The Console shares with `S` on a run, after you choose what the page shows.
+A run has one link. Sharing it again prints the same link: an option no flag names stays as the link has it, and a flag changes what it shows. A link keeps the expiry it was made with. In a workspace where only owners and admins share, a member gets no link: `rvrs share` says "Only owners and admins of this workspace share runs." and exits 1, prints a link the member made before as it is, and refuses a flag that would change it. `--stop` ends a link for anyone who made it. It takes no option, and a run without a link says so. The terminal interface shares with `S` on a run, after you choose what the page shows.
 
 ## Updates
 
@@ -148,7 +148,7 @@ A run has one link. Sharing it again prints the same link: an option no flag nam
 
 A release download is checked against the release's `SHA256SUMS` before it replaces anything, by the installer and by `rvrs update` alike.
 
-An update keeps the [build features](build-features.md): it installs the build that leaves out what this one leaves out, so a build without the Console stays without it. `rvrs update --without console` leaves the Console out from now on, and `rvrs update --with console` takes it back.
+An update keeps the [build features](build-features.md): it installs the build that leaves out what this one leaves out, so a build without the terminal interface stays without it. `rvrs update --without console` leaves the terminal interface out from now on, and `rvrs update --with console` takes it back.
 
 Once a day rvrs checks on its own, and a result ends with one line when a newer version is out. `RVRS_UPDATE_CHECK=0` turns that off.
 

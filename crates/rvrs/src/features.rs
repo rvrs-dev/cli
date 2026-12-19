@@ -91,7 +91,7 @@ pub const ALL: [Feature; 9] = [
     },
     Feature {
         name: "console",
-        title: "the Console",
+        title: "the terminal interface",
         about: "rvrs with no command",
         needs: &[],
         included: cfg!(feature = "console"),
@@ -490,7 +490,7 @@ mod tests {
         );
         assert_eq!(
             missing("console"),
-            "This build of rvrs leaves out the Console. rvrs update --with console adds it."
+            "This build of rvrs leaves out the terminal interface. rvrs update --with console adds it."
         );
         assert_eq!(and_list(&["a", "b", "c"]), "a, b and c");
     }
