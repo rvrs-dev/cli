@@ -128,12 +128,13 @@ The words of the node protocol, which is written down in the CLI repo (`schema/n
 | --- | --- | --- |
 | **app** | rvrs for iPhone and iPad. | client, mobile app |
 | **CLI** | The `rvrs` binary on macOS and Linux. | client, command-line tool (after first mention) |
-| **Console** | Where a run starts: the first tab of the app, and the screen `rvrs` opens when run without a command. | home, dashboard, TUI (in copy) |
+| **rvrs Console** | The web platform at app.rvrs.dev where a workspace's runs are read as network intelligence: Overview, Blast Radius, Paths, Networks, Interconnectivity, Carriers, Latency, schedules, annotations and nodes. "The Console" after the first mention. In the site's and the CLI's copies since 2026-12-19. The app's and the iOS app's copies still call the CLI's interface the Console. | dashboard, portal, web app (in copy) |
+| **terminal interface** | The CLI's interactive terminal interface: the full-screen screen `rvrs` opens when run without a command, where a run starts. The app's first tab is its counterpart on iPhone and iPad. | Console (that is the web platform), TUI (in copy) |
 | **skill** | An agent skill: instructions that teach an AI agent to diagnose a network with rvrs. `rvrs-network-diagnostics` runs the CLI, for an agent with a shell, and is also packaged as a plugin. `rvrs-network-diagnostics-mcp` reads the account through the MCP tools, and the MCP server serves it. Both live in the CLI repo. | integration, extension, MCP (that is the server) |
 | **MCP server** | `mcp.rvrs.dev`: where an agent such as Claude or ChatGPT reads a person's rvrs account through the Model Context Protocol, signed in as that person. It reads runs, nodes and summaries and draws a run's result in the chat. | MCP (alone), connector, integration, API (that is api.rvrs.dev) |
 | **MCP tool** | What an agent calls through the MCP server, such as `get_run` or `find_runs`. The word tool alone is one of rvrs's six. | tool (alone), function, endpoint, command |
 | **drawing** | A run's result as an agent shows it in a chat: the chart, the figures and the path, drawn as the web app draws them, for a person to move over and open. An MCP App in MCP's own words. | widget, card, embed, preview (a share link's image) |
-| **web app** | rvrs.dev for people: history, favorites, run pages. | dashboard, portal |
+| **web app** | The rvrs Console, in code and in older pages. Copy says rvrs Console. | dashboard, portal |
 | **site** | The public page about rvrs: what it is and where to get it. One page, with no accounts and no runs. | web app, landing page, homepage, website |
 | **try shell** | The shell at `ssh cli.rvrs.dev`: the rvrs CLI on an rvrs server, open to anyone without an account. Its runs start from that server, and their history ends with the session. | demo, sandbox, playground |
 | **admin app** | The operator's view in the API repo: pulses and the waitlist. | dashboard, backend |
@@ -153,6 +154,6 @@ The words of the node protocol, which is written down in the CLI repo (`schema/n
 
 - A word in the "Not" column is not wrong English. It means something else here, or nothing. "Probe" is the sharpest case: RIPE Atlas calls its devices probes, rvrs calls them nodes, and a probe is always a packet.
 - "Agent" means an AI agent that uses rvrs through the skill and the CLI, or through the MCP server. A node is not an agent.
-- "Monitoring" describes other products. rvrs has schedules and alerts.
+- Network monitoring, anomaly detection and network intelligence are rvrs's own terms since 2026-12-19 (the rvrs Console's product words). Alerts are not released. <!-- voice: ok -->
 - Type names in code may differ from the term for historical reasons (`TraceRun` holds a run of any tool, `RecentStore` holds history). Rename them when the code is touched for another reason. Prose, UI copy, flags, API routes and JSON fields use the glossary term from the start.
 - A new concept gets a row here before it gets a screen, a flag or a route.

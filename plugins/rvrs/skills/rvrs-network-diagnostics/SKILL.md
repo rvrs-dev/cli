@@ -35,7 +35,7 @@ Your job is to answer the person's question with measurements. Say what you meas
 
 ## Commands
 
-Pass a count to `ping` and `mtr`, which otherwise run until interrupted, and `--json` to every tool. `rvrs` with no command opens the Console, a full-screen interface. Never start it.
+Pass a count to `ping` and `mtr`, which otherwise run until interrupted, and `--json` to every tool. `rvrs` with no command opens the terminal interface, which takes the whole screen. Never start it.
 
 | Question | Command | Takes about |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ When a question needs another origin and `rvrs status` counts a node that is onl
 
 ## The MCP server
 
-The rvrs MCP server, `https://mcp.rvrs.dev`, reads the person's rvrs account from any agent, also one in a chat without a shell: the runs every device and node of theirs made, their nodes, and summaries of both. It makes no runs.
+The rvrs MCP server, `https://mcp.rvrs.dev`, reads the person's rvrs account from any agent, also one in a chat without a shell: the runs every device and node of theirs made, their nodes, summaries of both, and where their nodes' scheduled paths went over months. It makes no runs.
 
 When its MCP tools are in this conversation, read the account through them and make new runs from this device with the CLI:
 
@@ -188,6 +188,12 @@ When its MCP tools are in this conversation, read the account through them and m
 | Comparing two runs field by field | `compare_runs`, which says first what the runs don't share |
 | A week of history read run by run | `summarize_runs`, by origin or by target, against the window before |
 | `rvrs nodes` | `list_nodes` |
+| `rvrs history traceroute <target>` over months, for a schedule's runs | `path_history`, a node's paths to the target by day, back to its first run |
+| No command | `where_paths_go`, where the paths of the person's nodes go: out of their country, region or continent, and through which networks |
+| No command | `compare_networks`, two networks of one city over the destinations both measured |
+| No command | `compare_periods`, the tracks measured before and after an annotation or two picked periods |
+
+The last three answer only while the person has Public Address on for this agent.
 
 A run made here reaches the account, and `find_runs`, once `rvrs login` signed this install in. A report read through the server leaves out the private network and the public address until the person turns them on, so the same run can show fewer addresses there than `rvrs show` does here.
 

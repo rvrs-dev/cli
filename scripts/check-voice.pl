@@ -46,11 +46,11 @@ my @RULES = (
     [qr/\bjobs?\b/i, '"job": the glossary says run', 'prose'],
     [qr/\bvantage(?: points?)?\b/i, '"vantage point": the glossary says origin', 'prose'],
     [qr/\bprobes? (?:appliances?|devices?|box(?:es)?|hardware|locations?|sites?)\b/i, 'a probe is a packet, never a place: the glossary says node', 'prose'],
-    [qr/\bweb console\b/i, '"Web Console": the glossary says web app, and Console is where a run starts', 'prose'],
+    [qr/\bweb console\b/i, '"Web Console": the glossary says rvrs Console', 'prose'],
     [qr/\bbookmarks?\b/i, '"bookmark": the glossary says saved run or favorite', 'prose'],
     [qr/\blog(?:ged|ging)?[ -](?:in|out)\b/i, '"log in": the glossary says sign in', 'prose'],
     [qr/\btelemetry\b/i, '"telemetry": the glossary says pulse', 'prose'],
-    [qr/\bmonitoring\b/i, '"monitoring" describes other products: rvrs has schedules and alerts', 'prose'],
+    # "monitoring" left this list on 2026-12-19: network monitoring is the rvrs Console's own term.
     [qr/\binsights?\b/i, '"insight": say what was measured or what it likely means', 'prose'],
     [qr/\b(?:unlock(?:s|ed|ing)?|magic(?:al|ally)?)\b/i, '"%s" is on the voice guide\'s list of words rvrs doesn\'t use', 'prose'],
     [qr/\b(?:leverag(?:e|es|ed|ing)|seamless(?:ly)?|robust(?:ly|ness)?|powerful|best-in-class|next-gen(?:eration)?|cutting-edge|revolutionary|supercharg\w*|game-?changing|effortless(?:ly)?|awesome|delv(?:e|es|ed|ing)|transformative|beautiful(?:ly)?|world-class|elevat(?:e|es))\b/i,

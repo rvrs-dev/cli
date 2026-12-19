@@ -5,7 +5,7 @@ license: MIT OR Apache-2.0
 compatibility: Needs the rvrs MCP server (https://mcp.rvrs.dev, or a self-hosted install's own address), connected and allowed by the person.
 metadata:
   author: rvrs-dev
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://rvrs.dev/docs/get-started/mcp
 ---
 
@@ -50,10 +50,19 @@ Answer the person's question with the runs in the account. Say what was measured
 | Before and after, or here and there | `compare_runs` with `ids`, the baseline first |
 | A schedule's runs | `find_runs` with `schedule`, or `trigger` `schedule` for every scheduled run |
 | The nodes, online or not | `list_nodes` |
+| Where a node's scheduled traceroutes to a target went over months, and when the path changed | `path_history` with `target` and `window`, then `track` for every path of one track, and `track` with `day` for that day run by run |
+| How a source reaches its own metro, country, region and continent | `where_paths_go` with `source`, such as `country:RW` or `network:AS36924` |
+| How every source reaches one place | `where_paths_go` with `destination`, such as `region:western-africa` |
+| Which tracks crossed a network, an exchange or a country | `where_paths_go` with `through`, such as `network:AS5511` or `country:FR` |
+| How two networks of one city compare toward the same destinations | `compare_networks` with `within`, such as `metro:kigali-rw`, and `a` and `b` |
+| What changed around a cable going live, a maintenance or a new peering | `compare_periods` with `annotation`, and `later` to see whether it held |
+| This week against the week before, for a source or a destination | `compare_periods` with `source` or `destination` |
 
 `tags` takes a selector: `key=value`, `key!=value`, `key`, `!key`, `key in (a,b)` or `key notin (a,b)`, joined by commas to mean and, as in `district=sodermalm,line in (ftth,cable)`. The keys and values are the workspace's own, and `list_nodes` shows the ones its nodes carry.
 
-`since` and `window` take `24h`, `7d` or `30d`. A run's time is UTC in every reply.
+`since`, and `window` in `summarize_runs`, take `24h`, `7d` or `30d`. `path_history` and `where_paths_go` read back to `1y` or `all`, as their `window` says. A run's time is UTC in every reply.
+
+`where_paths_go`, `compare_networks` and `compare_periods` read the measured paths of the nodes the person may read, one population at a time: `observatory`, the published target lists, or `workspace`, the workspace's own schedules. They answer only while Public Address is on, since where a node is follows from it.
 
 ## Reading a reply
 
@@ -87,6 +96,9 @@ Field by field, per tool: [the report](references/report.md).
 | A DNS source with `error` | That resolver, or the zone, fails | Its `kind`: device, public or authoritative |
 | BGP `Invalid` | A ROA covers the prefix and doesn't allow this origin AS or length | The ROAs that cover it, at the RIR |
 | BGP `Not Found` | No ROA covers the prefix | Nothing. That alone is no fault |
+| A pair's share of tracks that left the continent | The share of its tracks whose runs had a placed hop on another continent than both ends | `through` on the network or country they crossed, then `compare_periods` for since when |
+| A large share not known | Too few of the paths' hops were placed to tell where they went | Nothing more to say about locality for those tracks |
+| A track judged too few runs in `compare_periods` | One period has too few runs to compare | A longer period, or `later` |
 | A group's `worthALook` | Failed runs, loss, or an average latency that rose against the window before | `find_runs` on that origin or target for the runs behind it |
 
 [Playbooks](references/playbooks.md) take each question further.
@@ -106,6 +118,9 @@ These are where network diagnoses go wrong. Hold to them when the person asks wh
 - **One clean run does not clear an intermittent problem.** Say how many probes over how long, and how many runs the window holds.
 - **No baseline, no "worse".** Without an earlier comparable run you can describe now, and nothing else. Name the first affected run you can see, never "it started at".
 - **A claim about a group counts its members.** "The lines in Södermalm" means every node with that tag. Say how many of them show it, and how many don't.
+- **A share of paths is a share of tracks.** It measures no traffic. Say "6 of 9 tracks".
+- **Where a router is, is inferred** from an exchange, a hostname or round trips, and each answer says which. Not known is never none seen.
+- **A change between two periods names what changed and where.** An annotation in the same days is an association, never the cause.
 - **Never name a network as the cause on one run.** Say "jitter rises at hop 3, in AS64500, and every later hop keeps it" and what would confirm it: another run, the other IP family, another target behind the same network, another origin.
 
 ## What you read
@@ -113,7 +128,7 @@ These are where network diagnoses go wrong. Hold to them when the person asks wh
 The person decides what you read, on your page in the web app, and `get_status` says it in `agent.reads`:
 
 - With `privateNetworks` off, a hop in the private network a run started in keeps its figures and loses its address and its name. That is the router at home or in the office, and the hops before the provider's.
-- With `publicAddress` off, the line's public address, what gives it away and the origin's location are gone.
+- With `publicAddress` off, the line's public address, what gives it away and the origin's location are gone, and `where_paths_go`, `compare_networks` and `compare_periods` answer nothing.
 
 Where something was taken out of a sentence, it reads `(left out)`. Never guess what stood there. When a question needs it, such as which router in the office loses probes, say so and link the agent's page from `get_status` (`agent.link`), where the person turns it on.
 
@@ -157,5 +172,5 @@ Once the run is in the account, `find_runs` with its target finds it.
 ## More
 
 - [The report](references/report.md): every field of a run, per tool.
-- [Playbooks](references/playbooks.md): a line or a district that got worse, was it like this yesterday, one target from several origins, a schedule, before and after a change, and the ticket.
+- [Playbooks](references/playbooks.md): a line or a district that got worse, was it like this yesterday, one target from several origins, a schedule, before and after a change, where paths go, two networks of one city, and the ticket.
 - [The MCP server](https://rvrs.dev/docs/reference/mcp): every MCP tool, its arguments and what it returns.

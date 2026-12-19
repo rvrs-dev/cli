@@ -488,7 +488,7 @@ pub fn open(target: Option<String>) -> ExitCode {
     app.retire();
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => crate::fail(&format!("The Console lost the terminal ({error}).")),
+        Err(error) => crate::fail(&format!("The terminal interface lost the terminal ({error}).")),
     }
 }
 
@@ -2076,7 +2076,7 @@ impl App {
         let area = frame.area();
         if area.width < 40 || area.height < 10 {
             frame.render_widget(
-                Paragraph::new("The Console needs at least 40 columns and 10 rows."),
+                Paragraph::new("The terminal interface needs at least 40 columns and 10 rows."),
                 area,
             );
             return;
