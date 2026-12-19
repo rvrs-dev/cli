@@ -58,6 +58,21 @@ A short run can miss it. Say so first.
 2. `find_runs` again for the runs after the change, from the same origin and over the same IP family.
 3. `compare_runs` with a run before as the baseline and the runs after it. Say what `differs` names first, then the figures that moved.
 
+When nodes measure on a schedule and the change has an annotation in the workspace, `compare_periods` with `annotation` judges every track measured in both periods: worse, better, mixed, no measurable change or too few runs. `gap` lets the change settle first, and `later` moves the days after 30 days on, to see whether it held. Without an annotation, `before` and `after` pick the days.
+
+## Where paths go
+
+1. `where_paths_go` with `source` for how a node, a network, a metro or a country reaches its own metro, country, region and continent. Each pair says the share of tracks that left the continent, left the country, took a detour, showed none or can't be told.
+2. A pair with a share that stands out: `through` on the network or country its paths crossed lists the tracks that crossed it.
+3. `path_history` with the target and `node` for one track's paths over months, and `track` with `day` for the runs on the day the path changed.
+4. Say how many tracks a share is of, and how many hops were placed.
+
+## Two networks of one city
+
+1. `compare_networks` with `within` set to the metro, and `a` and `b` for the two networks, or neither for the two busiest.
+2. The answer compares them only over the destinations both measured the same way. Say how many those are.
+3. A difference in round trip is the median over those destinations. Name what each side's paths crossed, and never rank the networks beyond what was measured.
+
 ## DNS
 
 1. `get_run` on the newest DNS run of the name.

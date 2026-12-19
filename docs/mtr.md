@@ -62,7 +62,7 @@ Differences from the original:
 - MTR sends ICMP echo probes, or TCP SYNs with `-T`. `-u` returns an error.
 - With `-T`, rvrs first connects to the port once, which says whether it is open, closed or filtered, and then sends SYNs with a TTL. Each SYN that reaches an open port is a connection the destination sets up, so rvrs resets it at once and keeps at most six probes on the wire, whatever hop they are for. A round takes longer than `-i` while silent hops hold them. No root is needed, and the summary ends with what the port did: `port 443 open`.
 - An MTR over TCP beside one over ICMP tells a router that rate-limits ICMP replies from loss on the path: loss that carries to the destination in both is on the path.
-- `rvrs mtr` never opens a full-screen view, so `-t` and `-g` return an error. `rvrs` on its own opens the Console, and `mtr example.com` typed there runs an MTR.
+- `rvrs mtr` never opens a full-screen view, so `-t` and `-g` return an error. `rvrs` on its own opens the terminal interface, and `mtr example.com` typed there runs an MTR.
 - `-j` and `--json` print the rvrs report. mtr's own JSON, CSV and XML are not written.
 - A long run keeps its newest 1200 rounds per hop.
 - The first round probes every hop up to `-m` to find the path at once. After that rvrs stops `-U` hops past the farthest one that answered until the destination is known.

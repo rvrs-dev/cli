@@ -110,11 +110,11 @@ pub fn main(style: Style) -> String {
     let console = crate::features::has("console");
     let traces = crate::features::has("traceroute");
     let usage: Vec<(&str, &str)> = [
-        (console, "rvrs", "Open the Console"),
+        (console, "rvrs", "Open the terminal interface"),
         (
             console && traces,
             "rvrs <target>",
-            "Open the Console and trace the target",
+            "Open the terminal interface and trace the target",
         ),
         (
             !console && traces,

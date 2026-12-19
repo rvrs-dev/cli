@@ -1,6 +1,6 @@
-# The Console
+# The terminal interface
 
-`rvrs` on its own opens the Console: the target field on top, Recent below it, and the result once a run starts. Keys come first, as in k9s: every key is a command until a tool's key opens the field.
+`rvrs` on its own opens the terminal interface: the target field on top, Recent below it, and the result once a run starts. Keys come first, as in k9s: every key is a command until a tool's key opens the field.
 
 ```
 t example.com ↵   trace the path to example.com
@@ -59,13 +59,13 @@ Latency is green under 50 ms, yellow from 50 to 150 ms and red above, with the n
 | f | Adds the host to Favorites or removes it |
 | x | Takes a run out of the open case |
 | ⇧1 ⇧2 ⇧3 ⇧4 | Console, Favorites, Cases, Account |
-| ? | Opens the help on the page for what is on screen. A tool's page has the keys its result takes and the commands `rvrs <tool> --help` lists. tab turns the page, a tool's letter opens its page, `?` the Console's keys, esc closes it |
+| ? | Opens the help on the page for what is on screen. A tool's page has the keys its result takes and the commands `rvrs <tool> --help` lists. tab turns the page, a tool's letter opens its page, `?` the terminal interface's keys, esc closes it |
 
-⇧4 Account shows who this install is signed in as, also in the header. `s` signs in: the Console shows a code and a link, opens the link, and waits while you confirm the code in the browser, as `rvrs login` does. `o` opens the link again, `c` copies it, esc cancels. Signed in, `q` signs out and revokes this install's credential. With `RVRS_TOKEN` set, the token is the sign-in and the section only says so.
+⇧4 Account shows who this install is signed in as, also in the header. `s` signs in: the terminal interface shows a code and a link, opens the link, and waits while you confirm the code in the browser, as `rvrs login` does. `o` opens the link again, `c` copies it, esc cancels. Signed in, `q` signs out and revokes this install's credential. With `RVRS_TOKEN` set, the token is the sign-in and the section only says so.
 
 `S` on a run, in a list or open, opens the share sheet. It first reads the run's link and the workspace's rules for links, and nothing is made until Return. A run without a link: the sheet says that the link makes a public page of the run that anyone with the link can open without signing in, and, in a workspace whose links expire, after how many days the link stops working. It lists what the run has for each switch, such as the router's address beside Private Networks. The switches start at the workspace's defaults, which are Private Networks on and Public Address and Device Name off until an owner or an admin changes them. Return generates the link and copies it. A shared run opens on its link, with the day it stops working when it expires and the switches where the link has them: `o` opens it, `c` copies it, Return after a switch moved changes what it shows, and `x` asks once, then stops sharing, and the link stops working for everyone. In a workspace where only owners and admins share, a member reads "Only owners and admins of this workspace share runs." in place of the switches, and can still open, copy and stop a link they made before.
 
-A ping in the Console sends 20 packets a second apart, as the app does. An MTR runs until `s` stops it. Each hop shows its figures and a strip of its newest rounds, and the charts above the table show the destination's latency, jitter and loss round by round. Jitter is how far each reply moved from the one before, and loss is counted over the last 10 rounds. A hop's details chart the same for that hop. Starting another run, or quitting, stops a live run and keeps it in history. On a terminal under 22 rows the header hides and the keys move to the bottom line. The Console starts with the tool chosen last.
+A ping in the terminal interface sends 20 packets a second apart, as the app does. An MTR runs until `s` stops it. Each hop shows its figures and a strip of its newest rounds, and the charts above the table show the destination's latency, jitter and loss round by round. Jitter is how far each reply moved from the one before, and loss is counted over the last 10 rounds. A hop's details chart the same for that hop. Starting another run, or quitting, stops a live run and keeps it in history. On a terminal under 22 rows the header hides and the keys move to the bottom line. The terminal interface starts with the tool chosen last.
 
 A DNS lookup has the app's four tabs. Overview holds the verdict, the key records, the resolution path and what changed since the last lookup of the name. Records lists one source's answers by group. Compare lays the sources side by side with the reason for each difference. Trace shows the delegation path and the DNSSEC state. A record's details open beside the records with one sentence on what the record is, the tools to run against the host it names, Copy Value and Copy as Zone Line.
 

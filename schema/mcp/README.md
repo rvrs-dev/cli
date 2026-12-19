@@ -2,7 +2,7 @@
 
 How an agent reads a person's rvrs account through the Model Context Protocol. `tools.json` is every MCP tool as the server lists it, with its input and output schemas, `instructions.md` is what the server tells every agent, `skills/` holds the skill it serves, and `fixtures/` holds one reply per MCP tool. This page says what each MCP tool answers and what holds for all of them.
 
-Status: version 1, the first of three releases. It reads and draws. It makes no runs and changes nothing. The rvrs API repository serves it at `https://mcp.rvrs.dev`, and a self-hosted install serves it at its own address. Anyone may build an agent that speaks it.
+Status: released, with the ten MCP tools below. It reads and draws. It makes no runs and changes nothing. The rvrs API repository serves it at `https://mcp.rvrs.dev`, and a self-hosted install serves it at its own address. Anyone may build an agent that speaks it.
 
 ## Speaking to it
 

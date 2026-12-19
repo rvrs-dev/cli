@@ -22,7 +22,7 @@ brew install rvrs-dev/tap/rvrs
 curl -fsSL https://rvrs.dev/install.sh | sh
 ```
 
-That is the full build, with every build feature. Leave build features out only when the person asks, or agrees on a machine with little room such as a router or a small container. You never open the Console, so the build without it runs everything you need:
+That is the full build, with every build feature. Leave build features out only when the person asks, or agrees on a machine with little room such as a router or a small container. You never open the terminal interface, so the build without it runs everything you need:
 
 ```bash
 curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
@@ -59,7 +59,7 @@ It prints one line per check. Read these:
 rvrs update
 ```
 
-It updates rvrs the way it was installed and names the package manager's command when a package manager owns the binary. It keeps the build features: a build without the Console stays without it. `rvrs update --check` only looks.
+It updates rvrs the way it was installed and names the package manager's command when a package manager owns the binary. It keeps the build features: a build without the terminal interface stays without it. `rvrs update --check` only looks.
 
 A command that answers "This build of rvrs leaves out" needs that build feature. Ask, then add it, as in:
 

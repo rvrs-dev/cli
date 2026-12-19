@@ -1,6 +1,6 @@
 # Build features
 
-A build of rvrs is made of build features: the tools, the TCP probe, the path MTU check, Netflix steering and the Console. The installer puts the full build in place, with every build feature. A build can leave some out, which makes the binary smaller for a server or for a router with little flash.
+A build of rvrs is made of build features: the tools, the TCP probe, the path MTU check, Netflix steering and the terminal interface. The installer puts the full build in place, with every build feature. A build can leave some out, which makes the binary smaller for a server or for a router with little flash.
 
 ```bash
 curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
@@ -16,7 +16,7 @@ curl -fsSL https://rvrs.dev/install.sh | sh -s -- --without console
 | `tcp` | The TCP probe, `rvrs traceroute -T`. It works inside traceroute |
 | `mtu` | The path MTU check, `rvrs traceroute --mtu`. It works inside traceroute |
 | `netflix` | Netflix steering: a node's runs with `via: netflix` measure the Open Connect appliance fast.com names for its line |
-| `console` | The Console, `rvrs` with no command |
+| `console` | The terminal interface, `rvrs` with no command |
 
 `rvrs status` lists the build features a build has. `rvrs --version` ends with what it leaves out:
 
@@ -35,7 +35,7 @@ $ rvrs bgp AS64500
 rvrs: This build of rvrs leaves out BGP. rvrs update --with bgp adds it.
 ```
 
-It shows every run, including runs of a tool it leaves out. Those are drawn from the run's report, the way a run another device made is. History, saved runs, cases, favorites, the account and sync work in every build. Without the Console, `rvrs` alone prints the help and `rvrs example.com` traces.
+It shows every run, including runs of a tool it leaves out. Those are drawn from the run's report, the way a run another device made is. History, saved runs, cases, favorites, the account and sync work in every build. Without the terminal interface, `rvrs` alone prints the help and `rvrs example.com` traces.
 
 ## Updates
 
@@ -49,7 +49,7 @@ rvrs update --without console
 rvrs update --with console
 ```
 
-The first leaves the Console out from now on, and the second takes it back. Both work while rvrs is up to date.
+The first leaves the terminal interface out from now on, and the second takes it back. Both work while rvrs is up to date.
 
 When a release has no build that leaves out the same build features, the update stops and rvrs stays as it is. It never puts a bigger build in place of a smaller one unasked, since a router may have no room for it.
 
@@ -57,7 +57,7 @@ Homebrew and the `.deb` and `.rpm` packages hold the full build. To leave build 
 
 ## Prebuilt builds
 
-Every release has two builds for each target: the full build, and the small build without the Console.
+Every release has two builds for each target: the full build, and the small build without the terminal interface.
 
 | Target | Archive of the full build | Archive of the small build |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Every release has two builds for each target: the full build, and the small buil
 | Linux, arm64 | `rvrs-aarch64-unknown-linux-musl.tar.gz` | `rvrs-aarch64-unknown-linux-musl-without-console.tar.gz` |
 | Linux, ARMv7 | `rvrs-armv7-unknown-linux-musleabihf.tar.gz` | `rvrs-armv7-unknown-linux-musleabihf-without-console.tar.gz` |
 
-An archive is named by what it leaves out, with the names sorted: a build without BGP and the Console would be `-without-bgp-console`. The installer and `rvrs update` ask for an archive by that name, and when a release doesn't have it they say which builds it has. ARMv7 is 32-bit ARM with hardware floating point, as on most routers and boards that run Linux on ARM.
+An archive is named by what it leaves out, with the names sorted: a build without BGP and the terminal interface would be `-without-bgp-console`. The installer and `rvrs update` ask for an archive by that name, and when a release doesn't have it they say which builds it has. ARMv7 is 32-bit ARM with hardware floating point, as on most routers and boards that run Linux on ARM.
 
 ## Another set of build features
 
@@ -81,7 +81,7 @@ In a checkout, `rvrs update --without bgp` builds this way, and every later `rvr
 
 ## The small build
 
-The small build is rvrs without the Console, built with the `small` profile in `Cargo.toml`, which optimizes for size: `opt-level = "z"` and LTO across every crate. A run waits on the network and never on the processor, so it measures the same as the full build.
+The small build is rvrs without the terminal interface, built with the `small` profile in `Cargo.toml`, which optimizes for size: `opt-level = "z"` and LTO across every crate. A run waits on the network and never on the processor, so it measures the same as the full build.
 
 | Target | Small build | Gzipped | Budget |
 | --- | ---: | ---: | ---: |

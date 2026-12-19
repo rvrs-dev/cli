@@ -23,6 +23,10 @@ rvrs sounds like a very good network engineer sitting next to you: calm, compact
 
 Prefer a number to an adjective, the real term to a category label, and a concrete action to reassurance.
 
+## What rvrs is, since 2026-12-19
+
+rvrs is an AI-native internet measurement and network intelligence platform: rvrs Console (the web platform at app.rvrs.dev), rvrs Nodes, rvrs AI (MCP, agent skills, plugins and HTTP API) and rvrs Tools (the CLI and the app), with the public Observatory and Dedicated Measurement Programs beside them. Network monitoring, anomaly detection and network intelligence are rvrs's own terms. Copy that introduces rvrs as a replacement for traceroute and ping describes the CLI alone. In this repo's copy only until the other repos' copies follow.
+
 ## Language
 
 - **American English**: color, organization, analyze, canceled, behavior, license (noun and verb).
