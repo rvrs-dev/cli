@@ -370,6 +370,12 @@ impl DnsResult {
         }
     }
 
+    /// Whether the verdict carries the walk's DNSSEC sentence, so a screen that shows both
+    /// doesn't print it twice.
+    pub fn verdict_has_dnssec_detail(&self) -> bool {
+        matches!(self.dnssec, Dnssec::Broken | Dnssec::Unknown) && !self.dnssec_detail.is_empty()
+    }
+
     /// "3 addresses · all agree · signed", for rows in a list.
     pub fn summary(&self) -> String {
         let mut parts = vec![plural(self.addresses().len(), "address", "addresses")];
@@ -449,6 +455,11 @@ impl DnsResult {
                 "The DNSSEC chain is broken. Validating resolvers return SERVFAIL for this name."
                     .to_string(),
             ),
+            // A check that didn't finish says why, so a report shows it was attempted. A run
+            // without the walk's sentence, such as one stored before it, says nothing as before.
+            Dnssec::Unknown if !self.dnssec_detail.is_empty() => {
+                sentences.push(format!("DNSSEC unknown. {}", self.dnssec_detail))
+            }
             Dnssec::Unknown => {}
         }
         if !diff.agree {

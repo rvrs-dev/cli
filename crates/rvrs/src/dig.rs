@@ -958,7 +958,10 @@ pub fn result_lines(
         }
     }
 
-    if !dns.path.is_empty() || (!run.is_running() && !dns.dnssec_detail.is_empty()) {
+    // The verdict on top already carries a broken or unknown chain's sentence.
+    let dnssec_detail =
+        !run.is_running() && !dns.dnssec_detail.is_empty() && !dns.verdict_has_dnssec_detail();
+    if !dns.path.is_empty() || dnssec_detail {
         out.push(String::new());
         out.push(header(style, "Delegation path"));
         let zones = dns
@@ -987,7 +990,7 @@ pub fn result_lines(
             };
             out.push(format!("  {role:<15}{zone:<zones$}  {detail}"));
         }
-        if !run.is_running() && !dns.dnssec_detail.is_empty() {
+        if dnssec_detail {
             out.extend(
                 pretty::wrap(&dns.dnssec_detail, width - 2)
                     .into_iter()
@@ -1432,6 +1435,23 @@ pub(crate) mod tests {
             assert!(text.contains(part), "{part}\n{text}");
         }
         assert!(!text.contains("Differences"));
+
+        // A chain that wasn't checked says why once, in the verdict on top.
+        let mut unchecked = finished();
+        let dns = unchecked.dns.as_mut().unwrap();
+        dns.dnssec = rvrs_core::dns::Dnssec::Unknown;
+        dns.dnssec_detail =
+            "Couldn't ask example.com for its DNSKEY records, so the chain wasn't checked.".into();
+        let text = result_lines(&unchecked, Compared::With(None), Style::PLAIN, 100, 0).join("\n");
+        assert_eq!(
+            text.matches("Couldn't ask example.com").count(),
+            1,
+            "{text}"
+        );
+        assert!(
+            text.contains("DNSSEC unknown. Couldn't ask example.com"),
+            "{text}"
+        );
 
         // A later lookup with another address names the change.
         let mut later = finished();
